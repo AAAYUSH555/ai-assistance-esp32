@@ -36,8 +36,10 @@ A full `0x0` flash erases NVS, saved Wi-Fi networks, and activation state.
 | Assets image | 126,102 bytes, one model `wn9s_hiesp` |
 | Merged image | 2,747,542 bytes |
 | SHA-256 | `32C2EE89AF063743EEF72F4298AF00725B456FC68C4126819516933E45472FF2` |
-| Release ZIP | `v2.1.0_bread-compact-esp32.zip`, 1,607,636 bytes |
-| ZIP SHA-256 | `16662AB555D28A0F6EA5424534EF28CE44E288DC1F50825FD627D280B284818B` |
+
+The release workflow also builds ZIPs for the 128x64 and 128x32 variants.
+Their checksums are in the `SHA256SUMS.txt` attached to the GitHub release;
+they can differ from the local verification build because CI rebuilds them.
 
 ## Experimental status
 

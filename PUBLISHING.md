@@ -109,6 +109,8 @@ The 2.1.0 build in this repository produced:
 
 The app is `0x23b920` bytes in the `0x270000` factory partition (`0x346e0`, 8% free). The assets image is 126,102 bytes and contains one model, `wn9s_hiesp`.
 
+The ZIP hash above is from the local verification build. The CI workflow rebuilds both ZIPs in the ESP-IDF container and publishes its own `SHA256SUMS.txt`; those hashes can differ. The flasher image hash is stable because the binary is committed.
+
 Keep the binary in sync with the source. If you change the firmware but not the installer image, users will flash an older build.
 
 ## 6. Licensing review before publishing
