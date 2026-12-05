@@ -37,9 +37,11 @@ A full `0x0` flash erases NVS, saved Wi-Fi networks, and activation state.
 | Merged image | 2,747,542 bytes |
 | SHA-256 | `32C2EE89AF063743EEF72F4298AF00725B456FC68C4126819516933E45472FF2` |
 
-The release workflow also builds ZIPs for the 128x64 and 128x32 variants.
-Their checksums are in the `SHA256SUMS.txt` attached to the GitHub release;
-they can differ from the local verification build because CI rebuilds them.
+Both the 128x64 and 128x32 variants were built locally with the wake-word
+model; each leaves 8% of the app partition free. The release workflow also
+builds ZIPs for both variants. Their checksums are in the `SHA256SUMS.txt`
+attached to the GitHub release; they can differ from the local verification
+build because CI rebuilds them.
 
 ## Experimental status
 

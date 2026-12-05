@@ -63,6 +63,8 @@ This fork changes it to allow `IDF_TARGET_ESP32` without PSRAM and selects
 - The app image is `0x23b920` bytes in the `0x270000` factory partition:
   `0x346e0` (8%) free. The merged image is 2,747,542 bytes and ends exactly at
   the end of the assets partition (`0x280000 + 126,102`).
+- The 128x32 variant also builds with the same assets image. Its app is
+  `0x23b950` bytes with `0x346b0` (8%) free.
 - The wake-word initialization path has null checks for the model interface
   and the engine instance. If either is missing, it logs an error and returns
   `false`; `AudioService::EnableWakeWordDetection()` then leaves the device in
