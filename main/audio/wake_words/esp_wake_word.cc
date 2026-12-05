@@ -1,5 +1,6 @@
 #include "esp_wake_word.h"
 #include <esp_log.h>
+#include <esp_system.h>
 
 
 #define TAG "EspWakeWord"
@@ -10,6 +11,10 @@ EspWakeWord::EspWakeWord() {
 EspWakeWord::~EspWakeWord() {
     if (wakenet_data_ != nullptr) {
         wakenet_iface_->destroy(wakenet_data_);
+    }
+    // Only release the model list if this object loaded it itself. When the
+    // list comes from Assets, Assets owns it and deinitializes it on reload.
+    if (owns_models_list_ && wakenet_model_ != nullptr) {
         esp_srmodel_deinit(wakenet_model_);
     }
 }
@@ -19,8 +24,10 @@ bool EspWakeWord::Initialize(AudioCodec* codec, srmodel_list_t* models_list) {
 
     if (models_list == nullptr) {
         wakenet_model_ = esp_srmodel_init("model");
+        owns_models_list_ = true;
     } else {
         wakenet_model_ = models_list;
+        owns_models_list_ = false;
     }
 
     if (wakenet_model_ == nullptr || wakenet_model_->num == -1) {
@@ -35,11 +42,21 @@ bool EspWakeWord::Initialize(AudioCodec* codec, srmodel_list_t* models_list) {
     }
     char *model_name = wakenet_model_->model_name[0];
     wakenet_iface_ = (esp_wn_iface_t*)esp_wn_handle_from_name(model_name);
+    if (wakenet_iface_ == nullptr) {
+        ESP_LOGE(TAG, "Wake word model '%s' is not supported by this build", model_name);
+        return false;
+    }
+
     wakenet_data_ = wakenet_iface_->create(model_name, DET_MODE_95);
+    if (wakenet_data_ == nullptr) {
+        ESP_LOGE(TAG, "Failed to create wake word instance for '%s'", model_name);
+        return false;
+    }
 
     int frequency = wakenet_iface_->get_samp_rate(wakenet_data_);
     int audio_chunksize = wakenet_iface_->get_samp_chunksize(wakenet_data_);
-    ESP_LOGI(TAG, "Wake word(%s),freq: %d, chunksize: %d", model_name, frequency, audio_chunksize);
+    ESP_LOGI(TAG, "Wake word(%s), freq: %d, chunksize: %d, free heap: %u",
+             model_name, frequency, audio_chunksize, (unsigned)esp_get_free_heap_size());
 
     return true;
 }
@@ -65,6 +82,7 @@ void EspWakeWord::Feed(const std::vector<int16_t>& data) {
     if (res > 0) {
         last_detected_wake_word_ = wakenet_iface_->get_word_name(wakenet_data_, res);
         running_ = false;
+        ESP_LOGI(TAG, "Detected wake word: %s", last_detected_wake_word_.c_str());
 
         if (wake_word_detected_callback_) {
             wake_word_detected_callback_(last_detected_wake_word_);

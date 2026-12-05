@@ -52,13 +52,13 @@ With GitHub CLI:
 git init
 git add .
 git commit -m "English Xiaozhi build for ESP32 with animated OLED face"
-gh repo create ai-assistance-esp32 --public --source . --remote origin --push
+gh repo create AAAYUSH555/ai-assistance-esp32 --public --source . --remote origin --push
 ```
 
 Without `gh`, create an empty repository in the browser (no README, no license), then:
 
 ```bash
-git remote add origin https://github.com/<your-user>/ai-assistance-esp32.git
+git remote add origin https://github.com/AAAYUSH555/ai-assistance-esp32.git
 git branch -M main
 git push -u origin main
 ```
@@ -70,7 +70,7 @@ The repository name is not part of the license. Rename it if you prefer; update 
 1. Repository → **Settings → Pages**.
 2. Set **Source** to **GitHub Actions**.
 3. Run the **Deploy browser installer** workflow (or push a change under `docs/`).
-4. The installer is published at `https://<your-user>.github.io/<repo>/flasher/`.
+4. The installer is published at `https://aaayush555.github.io/ai-assistance-esp32/flasher/`.
 
 The installer page loads `esp-web-tools` from unpkg. That is a runtime dependency of the web page, not of the firmware, and it needs network access when flashing.
 
@@ -79,17 +79,35 @@ The installer page loads `esp-web-tools` from unpkg. That is a runtime dependenc
 The **Build firmware** workflow builds both variants with ESP-IDF 5.5 inside the official container and uploads the ZIPs as artifacts. Pushing a tag also attaches them to a GitHub release:
 
 ```bash
-git tag v2.0.3
-git push origin v2.0.3
+git tag v2.1.0
+git push origin v2.1.0
 ```
 
-To rebuild the installer image locally after a firmware change:
+To rebuild the installer image locally after a firmware change, build **only** the 128x64 variant. Building both variants leaves the 128x32 merged binary in `build/`, which would be the wrong image for the installer:
 
 ```bash
-python scripts/release.py bread-compact-esp32
+python scripts/release.py bread-compact-esp32 --name bread-compact-esp32
 cp build/merged-binary.bin docs/flasher/ai-assistance-128x64.bin
 git add docs/flasher/ai-assistance-128x64.bin
 ```
+
+After flashing, confirm the wake-word model was packed and the app still fits:
+
+```bash
+python -c "from pathlib import Path; print(Path('build/generated_assets.bin').stat().st_size)"
+idf.py size
+```
+
+The assets image should be roughly 130 KB (it was 0 bytes in the button-only build). The app partition should still report about 8% free.
+
+The 2.1.0 build in this repository produced:
+
+| Artifact | Size | SHA-256 |
+| --- | --- | --- |
+| `docs/flasher/ai-assistance-128x64.bin` | 2,747,542 B | `32C2EE89AF063743EEF72F4298AF00725B456FC68C4126819516933E45472FF2` |
+| `releases/v2.1.0_bread-compact-esp32.zip` | 1,607,636 B | `16662AB555D28A0F6EA5424534EF28CE44E288DC1F50825FD627D280B284818B` |
+
+The app is `0x23b920` bytes in the `0x270000` factory partition (`0x346e0`, 8% free). The assets image is 126,102 bytes and contains one model, `wn9s_hiesp`.
 
 Keep the binary in sync with the source. If you change the firmware but not the installer image, users will flash an older build.
 
@@ -106,10 +124,11 @@ Keep the binary in sync with the source. If you change the firmware but not the 
 
 ### Before distributing a binary you built yourself
 
-1. Decide whether you want the WakeNet model in the image. If not, set `# CONFIG_SR_WN_WN9_NIHAOXIAOZHI_TTS is not set` in `sdkconfig.defaults.esp32` and rebuild.
-2. Keep `THIRD_PARTY_NOTICES.md` and `licenses/` next to the binary download.
-3. State which OTA/server endpoint the binary uses.
-4. If you enable FreeType, confirm you are relying on the FTL option, not GPLv2.
+1. The default image includes the `wn9s_hiesp` WakeNet9s model for the experimental "Hi ESP" wake word. If you do not want it, set `CONFIG_USE_ESP_WAKE_WORD=n` and remove `CONFIG_SR_WN_WN9S_HIESP=y` from `main/boards/bread-compact-esp32/config.json`, then rebuild. A button-only image does not need the model.
+2. State clearly that WakeNet9s on the classic ESP32 is experimental: Espressif documents it for the C3/C5/C6, and this port has not been hardware-validated. The firmware falls back to button-to-talk if initialization fails.
+3. Keep `THIRD_PARTY_NOTICES.md` and `licenses/` next to the binary download.
+4. State which OTA/server endpoint the binary uses.
+5. If you enable FreeType, confirm you are relying on the FTL option, not GPLv2.
 
 This checklist is practical guidance, not legal advice. For commercial distribution, have a lawyer review the ESP-SR, font, and model terms.
 

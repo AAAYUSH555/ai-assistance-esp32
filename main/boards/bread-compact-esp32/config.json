@@ -5,14 +5,24 @@
             "name": "bread-compact-esp32",
             "sdkconfig_append": [
                 "CONFIG_OLED_SSD1306_128X64=y",
-                "CONFIG_LANGUAGE_EN_US=y"
+                "CONFIG_LANGUAGE_EN_US=y",
+                "# CONFIG_WAKE_WORD_DISABLED is not set",
+                "CONFIG_USE_ESP_WAKE_WORD=y",
+                "CONFIG_SR_WN_WN9S_HIESP=y",
+                "# CONFIG_SR_WN_WN9_NIHAOXIAOZHI_TTS is not set",
+                "CONFIG_ESP_MAIN_TASK_STACK_SIZE=6144"
             ]
         },
         {
             "name": "bread-compact-esp32-128x32",
             "sdkconfig_append": [
                 "CONFIG_OLED_SSD1306_128X32=y",
-                "CONFIG_LANGUAGE_EN_US=y"
+                "CONFIG_LANGUAGE_EN_US=y",
+                "# CONFIG_WAKE_WORD_DISABLED is not set",
+                "CONFIG_USE_ESP_WAKE_WORD=y",
+                "CONFIG_SR_WN_WN9S_HIESP=y",
+                "# CONFIG_SR_WN_WN9_NIHAOXIAOZHI_TTS is not set",
+                "CONFIG_ESP_MAIN_TASK_STACK_SIZE=6144"
             ]
         }
     ]

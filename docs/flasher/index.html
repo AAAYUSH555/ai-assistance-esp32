@@ -105,6 +105,12 @@
     <li>Follow the activation message on the OLED, or set your own OTA server under <em>Advanced settings</em>.</li>
   </ol>
 
+  <h2>Controls</h2>
+  <ul>
+    <li>Say <strong>"Hi ESP"</strong> to start hands-free. This is experimental on the classic ESP32; if it fails to initialise, use the buttons.</li>
+    <li>Hold <strong>GPIO5</strong> for push-to-talk, or click <strong>BOOT</strong> to start/stop.</li>
+  </ul>
+
   <h2>Manual flash</h2>
   <pre>esptool.py --chip esp32 --port COM4 --baud 921600 \
   write_flash --flash_mode dio --flash_freq 40m --flash_size 4MB \

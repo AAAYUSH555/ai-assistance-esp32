@@ -17,6 +17,14 @@
 
 #define TAG "AudioService"
 
+// WakeNet9s runs inside the audio input task. Give it enough stack on the
+// classic ESP32, where the no-AFE path is used.
+#if CONFIG_USE_ESP_WAKE_WORD
+#define AUDIO_INPUT_TASK_STACK (2048 * 3)
+#else
+#define AUDIO_INPUT_TASK_STACK (2048 * 2)
+#endif
+
 
 AudioService::AudioService() {
     event_group_ = xEventGroupCreate();
@@ -99,7 +107,7 @@ void AudioService::Start() {
         AudioService* audio_service = (AudioService*)arg;
         audio_service->AudioInputTask();
         vTaskDelete(NULL);
-    }, "audio_input", 2048 * 2, this, 8, &audio_input_task_handle_);
+    }, "audio_input", AUDIO_INPUT_TASK_STACK, this, 8, &audio_input_task_handle_);
 
     /* Start the audio output task */
     xTaskCreate([](void* arg) {
