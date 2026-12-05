@@ -1,0 +1,41 @@
+# Build output
+build/
+tmp/
+.cache/
+*.pyc
+__pycache__/
+
+# ESP-IDF local configuration and generated files
+sdkconfig
+sdkconfig.old
+main/assets/lang_config.h
+main/mmap_generate_emoji.h
+mmap_generate_*.h
+
+# Managed components are fetched from the component registry at build time.
+# dependencies.lock is committed so every build resolves the same versions.
+managed_components/
+components/
+
+# Release archives are produced by scripts/release.py and CI
+releases/
+
+# Binaries: only the browser-installer image is tracked on purpose
+*.bin
+!docs/flasher/*.bin
+
+# IDE / OS noise
+.vscode/
+.devcontainer/
+.idea/
+.clangd
+.DS_Store
+Thumbs.db
+
+# Local secrets and logs
+.env
+*.log
+
+# Screenshots and captures that may contain SSIDs, MACs, or activation codes
+captures/
+*.pcap

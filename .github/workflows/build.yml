@@ -1,0 +1,60 @@
+name: Build firmware
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: bread-compact-esp32
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:release-v5.5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build both OLED variants
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          python scripts/release.py bread-compact-esp32
+
+      - name: Write checksums
+        shell: bash
+        run: |
+          cd releases
+          sha256sum *.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: releases/*
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: firmware
+          path: firmware
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            firmware/*.zip
+            firmware/SHA256SUMS.txt
+          generate_release_notes: true

@@ -1,0 +1,17 @@
+{
+  "name": "AI Assistance (ESP32, 128x64 OLED)",
+  "version": "2.0.3",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "improv": false,
+      "parts": [
+        {
+          "path": "ai-assistance-128x64.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

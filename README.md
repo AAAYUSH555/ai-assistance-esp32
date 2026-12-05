@@ -1,0 +1,145 @@
+# AI Assistance — an English Xiaozhi firmware for ESP32
+
+A small, English-first build of the [Xiaozhi](https://github.com/78/xiaozhi-esp32) voice assistant for the cheapest usable hardware: an **ESP32 DevKit V1 + SSD1306 128×64 OLED + INMP441 microphone + MAX98357A amplifier**.
+
+This is an unofficial fork. It is **not** affiliated with the upstream project, Espressif, or the Xiaozhi cloud service.
+
+![Animated OLED face](docs/images/face-demo.gif)
+
+## What this fork adds
+
+- **English UI and English captive portal** by default (`en-US`), including the setup hotspot name `ai-assistance-XXXX`.
+- **Animated 32×48 face** in the left column of the 128×64 OLED, with chat text still visible on the right.
+  Twelve expressions: neutral, happy, laughing, wink, heart, cool, dizzy, sad, angry, surprised, thinking, sleepy.
+  The face reacts to `Display::SetEmotion()` and to idle / listening / speaking state.
+- **OLED cold-boot fix**: the SSD1306 is initialised up to three times with a short delay, so a display that is slow to power up no longer leaves a blank screen.
+- **Wi-Fi stability fix**: the `sys_evt` task stack is raised from 2304 to 4096 bytes. The stock ESP32 build overflowed it while joining a network.
+- **No-toolchain flashing** through a browser installer in [`docs/flasher`](docs/flasher/).
+- A 128×32 variant that keeps the original icon-based UI, for people who prefer the classic layout.
+
+## Hardware
+
+| Part | Connection |
+| --- | --- |
+| SSD1306 128×64 OLED (I²C, address `0x3C`) | SDA → GPIO4, SCL → GPIO15, VCC → 3.3 V |
+| INMP441 microphone (I²S) | SCK → GPIO26, WS → GPIO25, SD → GPIO32, L/R → GND |
+| MAX98357A amplifier (I²S) | BCLK → GPIO14, LRC → GPIO27, DIN → GPIO33, VIN → 5 V |
+| BOOT button | GPIO0 (built in) |
+| Touch / push-to-talk button | GPIO5 to GND |
+| Optional "wake word" button | GPIO19 to GND |
+| Status LED | GPIO2 (built in) |
+| Demo lamp output (MCP tool) | GPIO18 |
+
+The board has **4 MB flash and no PSRAM**. That matters for the limitations below.
+
+## Flash without a toolchain
+
+1. Use **Chrome or Edge** on desktop.
+2. Open the web installer: `https://aaayush555.github.io/ai-assistance-esp32/flasher/`
+   (or serve `docs/` locally over HTTP).
+3. Connect the board with a USB data cable. Hold **BOOT** while plugging it in if the board is not detected.
+4. Click **Install** and wait for the write to finish.
+
+A full image is written at offset `0x0`. **This erases NVS, saved Wi-Fi networks, and any activation state.**
+
+Manual flash with `esptool`:
+
+```bash
+esptool.py --chip esp32 --port COM4 --baud 921600 \
+  write_flash --flash_mode dio --flash_freq 40m --flash_size 4MB \
+  0x0 ai-assistance-128x64.bin
+```
+
+The prebuilt image is in [`docs/flasher/ai-assistance-128x64.bin`](docs/flasher/ai-assistance-128x64.bin).
+
+## First boot
+
+1. The OLED shows the AP name. Join the open hotspot **`ai-assistance-XXXX`** from a phone or laptop.
+2. Open **`http://192.168.4.1`**. The portal is in English.
+3. Pick your 2.4 GHz Wi-Fi network, enter the password, and save.
+4. The device reboots and connects. With the official server it shows an **activation code**; enter it on the Xiaozhi site shown by the server. To use another compatible server, set its OTA URL under **Advanced settings** in the same portal.
+
+The portal also lets you list, delete, and set a default saved network, and change the OTA URL, TX power, BSSID remembering, and sleep mode.
+
+## Controls
+
+| Action | Result |
+| --- | --- |
+| Click **BOOT** | Start / stop a conversation |
+| Double-click **BOOT** | Switch between Wi-Fi and 4G (4G requires an ML307 module) |
+| Hold the GPIO5 button | Push-to-talk |
+| Click the GPIO19 button | Sends the wake phrase `Hi Xiaozhi` to the server |
+
+**There is no offline wake word on this board.** WakeNet/AFE needs PSRAM, which the plain ESP32 does not have, so the firmware is push-to-talk. If you want hands-free wake word, use an ESP32-S3 with PSRAM (or a C3/C6 with enough RAM) and build the corresponding upstream board.
+
+## Build from source
+
+Requirements: **ESP-IDF 5.5.x** (tested with 5.5.6).
+
+```bash
+git clone https://github.com/AAAYUSH555/ai-assistance-esp32.git
+cd ai-assistance-esp32
+. $IDF_PATH/export.sh          # Windows: $IDF_PATH\export.ps1
+
+python scripts/release.py bread-compact-esp32
+```
+
+That builds both the 128×64 and 128×32 variants and writes ZIP files to `releases/`. To build one variant interactively:
+
+```bash
+idf.py set-target esp32
+idf.py menuconfig      # Board Type -> Bread Compact ESP32; Language -> English
+idf.py build
+idf.py -p COM4 flash monitor
+```
+
+Useful defaults live in `sdkconfig.defaults.esp32` and `main/boards/bread-compact-esp32/config.json`.
+
+## Project layout
+
+```text
+main/display/oled_face.*          new face renderer
+main/display/oled_display.cc      128x64 layout and emotion routing
+main/boards/bread-compact-esp32/  board pins, buttons, OLED init retry
+main/assets/locales/en-US/        English portal and UI strings
+main/assets/lang_config.h         generated at build time (not committed)
+docs/flasher/                     browser installer
+docs/images/                      face previews
+licenses/                         third-party license texts
+```
+
+## Limitations
+
+- **No wake word, no AEC/barge-in.** Both need PSRAM on this chip. You cannot interrupt the assistant while it is speaking, and you must press a button to talk.
+- **No camera, SD card, or Lottie/PNG animation.** The 32×48 face is drawn in code; it is not a GIF player.
+- **4 MB flash.** The app partition has about 8% free. Large features do not fit.
+- **ESP32 only in this fork.** The upstream project supports C3, C6, S3, and P4 boards.
+- **Server compatibility is not guaranteed.** The default OTA endpoint is the official Xiaozhi service and its terms apply. Self-hosted servers may implement a different protocol version.
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| OLED stays blank | Address must be `0x3C`; SDA/SCL are GPIO4/GPIO15; the firmware retries init three times, so a slow display should recover |
+| `A stack overflow in task sys_evt` | Fixed here with a 4096-byte event task stack; keep `CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=4096` if you build your own |
+| Cannot join Wi-Fi | The ESP32 is 2.4 GHz only; 5 GHz networks are invisible |
+| Portal does not open | Captive-portal detection varies by phone; type `http://192.168.4.1` manually |
+| Board not detected by the browser | Use a data cable, install the CH340/CP210x driver, hold BOOT while connecting |
+| No sound | MAX98357A needs 5 V; check BCLK/LRC/DIN and speaker wiring |
+
+## Roadmap
+
+- QR code with the setup URL on the OLED at boot, so nobody has to guess `192.168.4.1`.
+- Clear on-screen messages for Wi-Fi and server failures instead of log-only errors.
+- A prebuilt 128×32 web installer.
+- An ESP32-S3 + PSRAM build with wake word and barge-in.
+
+Pull requests and issue reports are welcome. Please keep the English UI complete when adding strings.
+
+## Credits and license
+
+This project is a fork of [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32), licensed under the MIT License. The original copyright notice is kept in [`LICENSE`](LICENSE).
+
+Third-party components, fonts, icon sets, and speech models have their own licenses. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and the [`licenses/`](licenses/) directory before redistributing source or binaries.
+
+Upstream documentation is kept for reference: [`README_upstream.md`](README_upstream.md) (Chinese), [`README_en.md`](README_en.md) (English), [`README_ja.md`](README_ja.md) (Japanese).
