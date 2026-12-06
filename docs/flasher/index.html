@@ -3,146 +3,1234 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Install the unofficial English AI Assistance firmware for the ESP32 DevKit V1, with an animated OLED face and experimental Hi ESP wake word.">
+  <meta name="theme-color" content="#070a10">
   <title>AI Assistance — ESP32 Installer</title>
   <style>
     :root {
-      color-scheme: light dark;
-      --bg: #ffffff;
-      --fg: #1f2328;
-      --muted: #59636e;
-      --line: #d1d9e0;
-      --accent: #1f6feb;
-      --panel: #f6f8fa;
+      color-scheme: dark;
+      --bg: #070a10;
+      --panel: #0c131f;
+      --panel-2: #101a29;
+      --line: rgba(153, 210, 255, .14);
+      --line-strong: rgba(153, 210, 255, .28);
+      --text: #eaf6ff;
+      --muted: #9bb0c3;
+      --faint: #71869a;
+      --cyan: #bdefff;
+      --blue: #4ea8ff;
+      --green: #6ff0c8;
+      --warn: #ffd479;
+      --warn-bg: rgba(255, 196, 87, .07);
+      --radius: 18px;
+      --max: 1160px;
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0d1117;
-        --fg: #e6edf3;
-        --muted: #9198a1;
-        --line: #30363d;
-        --accent: #4493f8;
-        --panel: #161b22;
-      }
-    }
-    * { box-sizing: border-box; }
+
+    *,
+    *::before,
+    *::after { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
     body {
       margin: 0;
-      padding: 40px 20px 64px;
-      background: var(--bg);
-      color: var(--fg);
-      font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(900px 620px at 82% -8%, rgba(78, 168, 255, .16), transparent 62%),
+        radial-gradient(760px 520px at 4% 20%, rgba(120, 231, 255, .07), transparent 60%),
+        linear-gradient(rgba(160, 220, 255, .032) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(160, 220, 255, .032) 1px, transparent 1px);
+      background-size: auto, auto, 48px 48px, 48px 48px;
+      background-attachment: fixed;
+      color: var(--text);
+      font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
     }
-    main { max-width: 760px; margin: 0 auto; }
-    h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 8px; }
-    h2 { font-size: 1.1rem; margin: 32px 0 10px; }
-    p, li { color: var(--fg); }
-    .muted { color: var(--muted); }
-    .panel {
+
+    ::selection { background: rgba(120, 231, 255, .25); color: #fff; }
+
+    a { color: var(--cyan); }
+
+    code,
+    pre,
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 3px;
+    }
+
+    .skip-link {
+      position: fixed;
+      left: 16px;
+      top: -70px;
+      z-index: 200;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--cyan);
+      color: #04121c;
+      font-weight: 700;
+      text-decoration: none;
+      transition: top .15s ease;
+    }
+
+    .skip-link:focus { top: 12px; }
+
+    .wrap {
+      width: min(var(--max), calc(100% - 40px));
+      margin-inline: auto;
+    }
+
+    /* ---------- top bar ---------- */
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(7, 10, 16, .8);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      min-height: 72px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .brand-face {
+      width: 30px;
+      height: 44px;
+      color: var(--cyan);
+      filter: drop-shadow(0 0 12px rgba(120, 231, 255, .35));
+      flex: none;
+    }
+
+    .brand-text strong {
+      display: block;
+      font-size: 14px;
+      line-height: 1.2;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+    }
+
+    .brand-text span {
+      display: block;
+      margin-top: 3px;
+      color: var(--faint);
+      font: 10px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+    }
+
+    .nav a {
+      color: var(--muted);
+      font-size: 14px;
+      text-decoration: none;
+      transition: color .15s ease;
+    }
+
+    .nav a:hover { color: var(--text); }
+
+    .nav .nav-gh {
+      padding: 9px 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--text);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .nav .nav-gh:hover { border-color: var(--line-strong); background: rgba(255, 255, 255, .03); }
+
+    /* ---------- hero ---------- */
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.02fr .98fr;
+      align-items: center;
+      gap: clamp(34px, 5vw, 72px);
+      padding: clamp(56px, 8vw, 104px) 0 64px;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 18px;
+      color: var(--cyan);
+      font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 12px var(--green);
+      animation: pulse 2.2s ease-in-out infinite;
+      flex: none;
+    }
+
+    .sep { color: var(--faint); }
+
+    h1 {
+      margin: 0 0 24px;
+      font-size: clamp(2.8rem, 6.2vw, 5.4rem);
+      font-weight: 720;
+      line-height: .94;
+      letter-spacing: -.055em;
+    }
+
+    .accent {
+      background: linear-gradient(100deg, #f2fdff 0%, #9feaff 42%, #4ea8ff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .lede {
+      max-width: 560px;
+      margin: 0 0 30px;
+      color: var(--muted);
+      font-size: clamp(1rem, 1.2vw, 1.12rem);
+      line-height: 1.72;
+    }
+
+    .lede strong { color: var(--text); font-weight: 650; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 38px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 46px;
+      padding: 12px 20px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      font: 600 14px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease, border-color .15s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #d8f8ff 0%, #8fe8ff 100%);
+      color: #04121c;
+      box-shadow: 0 0 0 1px rgba(190, 240, 255, .4), 0 12px 38px rgba(78, 168, 255, .2);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 0 1px rgba(190, 240, 255, .6), 0 16px 46px rgba(78, 168, 255, .28);
+    }
+
+    .btn-ghost {
+      border-color: var(--line-strong);
+      background: rgba(255, 255, 255, .025);
+      color: var(--text);
+    }
+
+    .btn-ghost:hover {
+      transform: translateY(-1px);
+      border-color: rgba(190, 240, 255, .5);
+      background: rgba(255, 255, 255, .05);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin: 0;
+      padding: 18px 0 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .stats dt {
+      margin: 0;
+      color: var(--faint);
+      font: 9px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .stats dd {
+      margin: 3px 0 0;
+      font-size: 1.08rem;
+      font-weight: 650;
+      letter-spacing: -.01em;
+    }
+
+    /* ---------- preview ---------- */
+
+    .hero-visual { min-width: 0; }
+
+    .preview {
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      border-radius: 22px;
+      background: linear-gradient(180deg, rgba(18, 30, 48, .92), rgba(8, 13, 21, .96));
+      box-shadow: 0 34px 90px rgba(0, 0, 0, .5), 0 0 70px rgba(78, 168, 255, .09);
+    }
+
+    .preview-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, .02);
+    }
+
+    .lights { display: flex; gap: 6px; }
+
+    .lights i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #26384d;
+    }
+
+    .lights i:nth-child(1) { background: #4a6078; }
+    .lights i:nth-child(2) { background: #36506a; }
+    .lights i:nth-child(3) { background: #2b4158; }
+
+    .preview-name {
+      color: var(--faint);
+      font: 10px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: .08em;
+    }
+
+    .live {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+      color: var(--green);
+      font: 9px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .live i {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    .preview-media {
+      position: relative;
+      background: #070a10;
+    }
+
+    .preview-media img {
+      display: block;
+      width: 100%;
+      height: auto;
+      image-rendering: pixelated;
+    }
+
+    .scan {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .028) 0 1px, transparent 1px 3px);
+      mix-blend-mode: soft-light;
+    }
+
+    .preview-foot {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--line);
+      color: var(--faint);
+      font: 9px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .preview-caption {
+      margin: 12px 0 0;
+      color: var(--faint);
+      text-align: center;
+      font: 10px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: .04em;
+    }
+
+    /* ---------- sections ---------- */
+
+    .section {
+      padding: 82px 0;
+      border-top: 1px solid rgba(153, 210, 255, .08);
+    }
+
+    .section-head {
+      max-width: 740px;
+      margin-bottom: 38px;
+    }
+
+    .section-head .eyebrow { margin-bottom: 12px; }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: clamp(2rem, 3.5vw, 3.05rem);
+      line-height: 1.04;
+      letter-spacing: -.045em;
+    }
+
+    .section-head > p:last-child {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    /* ---------- install ---------- */
+
+    .install-layout {
+      display: grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .install-card {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding: 28px;
+      border: 1px solid var(--line-strong);
+      border-radius: 20px;
+      background:
+        radial-gradient(500px 220px at 100% 0%, rgba(78, 168, 255, .1), transparent 70%),
+        linear-gradient(180deg, rgba(18, 30, 48, .78), rgba(8, 13, 21, .92));
+    }
+
+    .install-inner {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 14px;
+    }
+
+    .install-kicker {
+      margin: 0;
+      color: var(--faint);
+      font: 10px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    esp-web-install-button {
+      display: block;
+      width: 100%;
+    }
+
+    .btn-install {
+      width: 100%;
+      min-height: 56px;
+      padding: 17px 22px;
+      font-size: 1.02rem;
+    }
+
+    .unsupported {
+      display: block;
+      padding: 12px 14px;
+      border: 1px solid rgba(255, 138, 138, .28);
+      border-radius: 10px;
+      background: rgba(255, 90, 90, .06);
+      color: #ffc2c2;
+      font-size: .88rem;
+      line-height: 1.55;
+    }
+
+    .micro {
+      margin: 0;
+      color: var(--faint);
+      font: 10px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: .02em;
+    }
+
+    .install-warn {
+      padding: 14px 16px;
+      border-left: 3px solid var(--warn);
+      border-radius: 0 10px 10px 0;
+      background: var(--warn-bg);
+      color: #e8d5a6;
+      font-size: .88rem;
+      line-height: 1.62;
+    }
+
+    .install-warn strong { color: #ffe1a0; }
+
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--line);
+      list-style: none;
+    }
+
+    .steps li {
+      display: flex;
+      gap: 16px;
+      padding: 22px 24px;
       background: var(--panel);
+    }
+
+    .step-num {
+      height: fit-content;
+      padding: 7px 9px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--cyan);
+      font: 10px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: .06em;
+      flex: none;
+    }
+
+    .steps h3 {
+      margin: 0 0 5px;
+      font-size: .98rem;
+      letter-spacing: -.01em;
+    }
+
+    .steps p {
+      margin: 0;
+      color: var(--muted);
+      font-size: .9rem;
+      line-height: 1.62;
+    }
+
+    /* ---------- features ---------- */
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .feature {
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(16, 26, 41, .72), rgba(9, 14, 23, .82));
+      transition: transform .18s ease, border-color .18s ease, background .18s ease;
+    }
+
+    .feature:hover {
+      transform: translateY(-2px);
+      border-color: var(--line-strong);
+      background: linear-gradient(180deg, rgba(20, 33, 51, .8), rgba(10, 16, 26, .9));
+    }
+
+    .icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      margin-bottom: 18px;
       border: 1px solid var(--line);
       border-radius: 10px;
-      padding: 18px 20px;
-      margin: 22px 0;
+      background: rgba(120, 231, 255, .045);
+      color: var(--cyan);
     }
-    .install { margin: 28px 0 10px; }
-    esp-web-install-button { --esp-tools-button-color: var(--accent); }
-    code, pre {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.88rem;
+
+    .icon svg { width: 20px; height: 20px; }
+
+    .feature h3 {
+      margin: 0 0 8px;
+      font-size: 1.02rem;
+      letter-spacing: -.01em;
     }
-    pre {
-      overflow-x: auto;
-      padding: 14px 16px;
-      background: var(--panel);
+
+    .feature p {
+      margin: 0;
+      color: var(--muted);
+      font-size: .9rem;
+      line-height: 1.66;
+    }
+
+    .tag {
+      display: inline-block;
+      margin-top: 14px;
+      padding: 5px 7px;
+      border: 1px solid rgba(255, 196, 87, .26);
+      border-radius: 999px;
+      background: rgba(255, 196, 87, .06);
+      color: var(--warn);
+      font: 8px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    /* ---------- hardware ---------- */
+
+    .hardware-grid {
+      display: grid;
+      grid-template-columns: 1.08fr .92fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .pin-table {
+      overflow: hidden;
       border: 1px solid var(--line);
-      border-radius: 8px;
+      border-radius: 16px;
+      background: var(--panel);
     }
-    .warn { border-left: 4px solid #d29922; }
-    .unsupported { color: #d1242f; font-weight: 600; }
-    ul { padding-left: 22px; }
-    a { color: var(--accent); }
-    footer { margin-top: 40px; font-size: 0.85rem; color: var(--muted); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .9rem;
+    }
+
+    th,
+    td {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+    }
+
+    th {
+      background: rgba(255, 255, 255, .025);
+      color: var(--faint);
+      font: 9px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    td { color: var(--muted); }
+
+    td:first-child { color: var(--text); }
+
+    td:last-child {
+      color: var(--cyan);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: .82rem;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    .hardware-notes {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .note {
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+    }
+
+    .note strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: .94rem;
+    }
+
+    .note p {
+      margin: 0;
+      color: var(--muted);
+      font-size: .88rem;
+      line-height: 1.62;
+    }
+
+    .note.warn {
+      border-color: rgba(255, 196, 87, .2);
+      background: var(--warn-bg);
+    }
+
+    .note.warn strong { color: var(--warn); }
+
+    /* ---------- faq ---------- */
+
+    .faq-list {
+      display: grid;
+      gap: 10px;
+      max-width: 900px;
+    }
+
+    details {
+      padding: 0 20px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+    }
+
+    summary {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 0;
+      cursor: pointer;
+      font-weight: 620;
+      list-style: none;
+    }
+
+    summary::-webkit-details-marker { display: none; }
+
+    summary::after {
+      content: "+";
+      color: var(--cyan);
+      font: 18px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      flex: none;
+    }
+
+    details[open] summary::after { content: "−"; }
+
+    details p {
+      max-width: 75ch;
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: .92rem;
+      line-height: 1.7;
+    }
+
+    details p:last-child { margin-bottom: 20px; }
+
+    /* ---------- manual flash ---------- */
+
+    .manual-card {
+      display: grid;
+      grid-template-columns: .9fr 1.1fr;
+      gap: 24px;
+      align-items: center;
+      padding: 28px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel);
+    }
+
+    .manual-card h2 { font-size: clamp(1.6rem, 2.5vw, 2.2rem); }
+
+    .manual-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: .92rem;
+      line-height: 1.66;
+    }
+
+    pre {
+      margin: 0;
+      padding: 18px;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #060a11;
+      color: #cfefff;
+      font-size: 12px;
+      line-height: 1.72;
+      tab-size: 2;
+    }
+
+    /* ---------- footer ---------- */
+
+    .site-footer {
+      padding: 48px 0 34px;
+      border-top: 1px solid var(--line);
+      background: rgba(4, 7, 12, .62);
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+
+    .footer-brand strong {
+      display: block;
+      font-size: 13px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .footer-brand p {
+      max-width: 430px;
+      margin: 8px 0 0;
+      color: var(--faint);
+      font-size: .84rem;
+      line-height: 1.62;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 20px;
+      align-content: flex-start;
+    }
+
+    .footer-links a {
+      color: var(--muted);
+      font-size: .86rem;
+      text-decoration: none;
+    }
+
+    .footer-links a:hover { color: var(--text); }
+
+    .license-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      color: var(--faint);
+      font: 9px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: .02em;
+    }
+
+    .license-row a { color: var(--muted); text-decoration: none; }
+    .license-row a:hover { color: var(--text); }
+
+    /* ---------- motion ---------- */
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: .45; transform: scale(.82); }
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .hero-copy > * { animation: rise .65s both; }
+    .hero-copy > :nth-child(1) { animation-delay: .04s; }
+    .hero-copy > :nth-child(2) { animation-delay: .1s; }
+    .hero-copy > :nth-child(3) { animation-delay: .16s; }
+    .hero-copy > :nth-child(4) { animation-delay: .22s; }
+    .hero-copy > :nth-child(5) { animation-delay: .28s; }
+    .hero-visual { animation: rise .8s .12s both; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* ---------- responsive ---------- */
+
+    @media (max-width: 980px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding-top: 58px;
+      }
+
+      .hero-visual { max-width: 640px; }
+
+      .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+      .install-layout,
+      .hardware-grid,
+      .manual-card { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .wrap { width: calc(100% - 28px); }
+
+      .topbar-inner { min-height: 64px; gap: 12px; }
+
+      .brand-face { width: 24px; height: 36px; }
+
+      .brand-text strong { font-size: 12px; }
+
+      .brand-text span { display: none; }
+
+      .nav { gap: 12px; }
+
+      .nav a[href="#hardware"],
+      .nav a[href="#faq"] { display: none; }
+
+      .nav .nav-gh { padding: 8px 11px; font-size: 12px; }
+
+      .hero { padding-top: 44px; padding-bottom: 48px; }
+
+      h1 { font-size: clamp(2.6rem, 13vw, 4rem); }
+
+      .lede { font-size: .98rem; }
+
+      .actions .btn { flex: 1 1 auto; }
+
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; }
+
+      .stats dd { font-size: 1rem; }
+
+      .section { padding: 60px 0; }
+
+      .feature-grid { grid-template-columns: 1fr; }
+
+      .install-card,
+      .manual-card { padding: 20px; }
+
+      .steps li { padding: 18px; }
+
+      .preview-foot { font-size: 8px; }
+
+      th,
+      td { padding: 11px 12px; }
+
+      td:last-child { font-size: .76rem; }
+
+      .footer-inner { gap: 22px; }
+
+      .license-row { gap: 8px 14px; }
+    }
   </style>
 </head>
 <body>
-<main>
-  <h1>AI Assistance</h1>
-  <p class="muted">English Xiaozhi firmware for ESP32 DevKit V1 + SSD1306 128×64 + INMP441 + MAX98357A</p>
-  <p class="muted">Version 2.1.0 · unofficial fork of xiaozhi-esp32</p>
+  <a class="skip-link" href="#main">Skip to content</a>
 
-  <div class="panel warn">
-    <strong>Read first.</strong>
-    <ul>
-      <li>This writes the complete merged image at offset <code>0x0</code> (bootloader, partition table, application, and wake-word assets). Saved Wi-Fi networks, NVS settings, and activation state are <strong>erased</strong>.</li>
-      <li>Use a USB <strong>data</strong> cable. If the board is not detected, hold <strong>BOOT</strong> while plugging it in.</li>
-      <li>The installer needs Chrome or Edge on desktop, served over HTTPS (GitHub Pages is fine).</li>
-      <li>Audio is streamed to the configured Xiaozhi chat server for recognition. Review that service's privacy policy before use.</li>
-    </ul>
-  </div>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top" aria-label="AI Assistance home">
+        <svg class="brand-face" viewBox="0 0 32 48" fill="none" aria-hidden="true">
+          <rect x="1" y="1" width="30" height="46" rx="5" stroke="currentColor" stroke-width="1.5"/>
+          <rect x="8" y="13" width="5" height="10" rx="1" fill="currentColor"/>
+          <rect x="19" y="13" width="5" height="10" rx="1" fill="currentColor"/>
+          <rect x="12" y="32" width="8" height="3" rx="1.5" fill="currentColor"/>
+        </svg>
+        <span class="brand-text">
+          <strong>AI Assistance</strong>
+          <span>ESP32 · 128×64</span>
+        </span>
+      </a>
 
-  <div class="install">
-    <esp-web-install-button manifest="manifest.json">
-      <button slot="activate">Install AI Assistance</button>
-      <span slot="unsupported" class="unsupported">
-        This browser does not support Web Serial. Use Chrome or Edge on desktop.
-      </span>
-      <span slot="not-allowed" class="unsupported">
-        Web Serial is blocked on this page. Open it over HTTPS or localhost.
-      </span>
-    </esp-web-install-button>
-  </div>
+      <nav class="nav" aria-label="Primary">
+        <a href="#install">Install</a>
+        <a href="#hardware">Hardware</a>
+        <a href="#faq">FAQ</a>
+        <a class="nav-gh" href="https://github.com/AAAYUSH555/ai-assistance-esp32" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
 
-  <h2>Hardware</h2>
-  <ul>
-    <li>ESP32 DevKit V1 (ESP32-WROOM-32, 4 MB flash, no PSRAM)</li>
-    <li>SSD1306 128×64 OLED, I²C address <code>0x3C</code>, SDA GPIO4, SCL GPIO15</li>
-    <li>INMP441: SCK GPIO26, WS GPIO25, SD GPIO32, L/R to GND</li>
-    <li>MAX98357A: BCLK GPIO14, LRC GPIO27, DIN GPIO33, VIN 5 V</li>
-  </ul>
+  <main id="main">
+    <section class="hero wrap" id="top">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span> v2.1.0 <span class="sep">/</span> unofficial build</p>
+        <h1>Give your ESP32<br><span class="accent">a face.</span></h1>
+        <p class="lede">A compact English voice assistant for one low-cost board — animated OLED face, hands-free <strong>“Hi ESP”</strong> wake word, and a button fallback that always works.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="#install">Install firmware <span aria-hidden="true">↓</span></a>
+          <a class="btn btn-ghost" href="https://github.com/AAAYUSH555/ai-assistance-esp32" target="_blank" rel="noopener">View source <span aria-hidden="true">↗</span></a>
+        </div>
+        <dl class="stats">
+          <div><dt>OLED</dt><dd>128×64</dd></div>
+          <div><dt>Face</dt><dd>32×48</dd></div>
+          <div><dt>Flash</dt><dd>4 MB</dd></div>
+          <div><dt>License</dt><dd>MIT</dd></div>
+        </dl>
+      </div>
 
-  <h2>After flashing</h2>
-  <ol>
-    <li>Join the open hotspot <strong><code>ai-assistance-XXXX</code></strong>.</li>
-    <li>Open <a href="http://192.168.4.1">http://192.168.4.1</a> and save your 2.4 GHz Wi-Fi network.</li>
-    <li>Follow the activation message on the OLED, or set your own OTA server under <em>Advanced settings</em>.</li>
-  </ol>
+      <div class="hero-visual">
+        <div class="preview">
+          <div class="preview-bar">
+            <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="preview-name">face-demo.gif</span>
+            <span class="live"><i aria-hidden="true"></i> live</span>
+          </div>
+          <div class="preview-media">
+            <img src="../images/face-demo.gif" alt="Animated preview of the 32 by 48 pixel OLED face blinking and looking around." width="720" height="606" decoding="async">
+            <span class="scan" aria-hidden="true"></span>
+          </div>
+          <div class="preview-foot"><span>32×48 face</span><span>25 FPS</span><span>idle / blink</span></div>
+        </div>
+        <p class="preview-caption">Preview rendered from the firmware face renderer.</p>
+      </div>
+    </section>
 
-  <h2>Controls</h2>
-  <ul>
-    <li>Say <strong>"Hi ESP"</strong> to start hands-free. This is experimental on the classic ESP32; if it fails to initialize, use the buttons.</li>
-    <li>Hold <strong>GPIO5</strong> for push-to-talk, or click <strong>BOOT</strong> to start/stop.</li>
-  </ul>
+    <section class="section wrap" id="install">
+      <div class="section-head">
+        <p class="eyebrow">01 / flash</p>
+        <h2>Three minutes to first boot.</h2>
+        <p>Plug in the board, open this page in Chrome or Edge, and click install. The complete image is written at <code>0x0</code>.</p>
+      </div>
 
-  <h2>Manual flash</h2>
-  <pre>esptool.py --chip esp32 --port COM4 --baud 921600 \
+      <div class="install-layout">
+        <div class="install-card">
+          <div class="install-inner">
+            <p class="install-kicker">ESP32 DevKit V1 · 4 MB</p>
+            <esp-web-install-button manifest="manifest.json">
+              <button slot="activate" class="btn btn-primary btn-install">Install AI Assistance</button>
+              <span slot="unsupported" class="unsupported">This browser does not support Web Serial. Use Chrome or Edge on desktop.</span>
+              <span slot="not-allowed" class="unsupported">Web Serial is blocked on this page. Open it over HTTPS or localhost.</span>
+            </esp-web-install-button>
+            <p class="micro">USB data cable · desktop Chrome/Edge · image at <code>0x0</code></p>
+          </div>
+          <div class="install-warn"><strong>Heads up.</strong> This erases saved Wi-Fi networks, NVS settings, and activation state. Back up anything you need first.</div>
+        </div>
+
+        <ol class="steps">
+          <li>
+            <span class="step-num">01</span>
+            <div>
+              <h3>Connect the board</h3>
+              <p>Use a USB data cable. If it is not detected, hold <strong>BOOT</strong> while plugging it in.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-num">02</span>
+            <div>
+              <h3>Join the hotspot</h3>
+              <p>After flashing, join <code>ai-assistance-XXXX</code> and open <a href="http://192.168.4.1">http://192.168.4.1</a>.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-num">03</span>
+            <div>
+              <h3>Save Wi-Fi &amp; activate</h3>
+              <p>Pick a 2.4 GHz network, then follow the activation message on the OLED.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section wrap">
+      <div class="section-head">
+        <p class="eyebrow">02 / what you get</p>
+        <h2>Small board. Strong personality.</h2>
+        <p>Everything runs on a plain ESP32 with 4 MB of flash and no PSRAM.</p>
+      </div>
+
+      <div class="feature-grid">
+        <article class="feature">
+          <span class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <path d="M4 12v.01M8 9v6M12 6v12M16 9v6M20 11v2"/>
+            </svg>
+          </span>
+          <h3>Hands-free “Hi ESP”</h3>
+          <p>The free WakeNet9s model lives in the unused assets partition. It is experimental on the classic ESP32.</p>
+          <span class="tag">experimental</span>
+        </article>
+
+        <article class="feature">
+          <span class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <rect x="3" y="4" width="18" height="14" rx="2"/>
+              <path d="M8 21h8M12 18v3"/>
+              <path d="M8 9h.01M16 9h.01M9 13c1 1 5 1 6 0"/>
+            </svg>
+          </span>
+          <h3>Animated OLED face</h3>
+          <p>A 32×48 face with 12 expressions, idle blinks, and listening / speaking reactions in the left column.</p>
+        </article>
+
+        <article class="feature">
+          <span class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M3 12h18M12 3c2.4 2.6 3.6 5.6 3.6 9s-1.2 6.4-3.6 9c-2.4-2.6-3.6-5.6-3.6-9S9.6 5.6 12 3Z"/>
+            </svg>
+          </span>
+          <h3>English first</h3>
+          <p>The portal and UI default to English, with the setup hotspot named <code>ai-assistance-XXXX</code>.</p>
+        </article>
+
+        <article class="feature">
+          <span class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <path d="M9 18h6M10 21h4"/>
+              <path d="M8.5 14a6 6 0 1 1 7 0c-.8.6-1.2 1.3-1.2 2H9.7c0-.7-.4-1.4-1.2-2Z"/>
+            </svg>
+          </span>
+          <h3>Button fallback</h3>
+          <p>If wake-word initialization fails, the firmware logs why and keeps working with BOOT and GPIO5.</p>
+        </article>
+
+        <article class="feature">
+          <span class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <rect x="6" y="6" width="12" height="12" rx="2"/>
+              <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/>
+            </svg>
+          </span>
+          <h3>4 MB merged image</h3>
+          <p>Bootloader, partition table, app, and wake-word assets in one file at <code>0x0</code>. No toolchain needed.</p>
+        </article>
+
+        <article class="feature">
+          <span class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <path d="m8 9-3 3 3 3M16 9l3 3-3 3M14 5l-4 14"/>
+            </svg>
+          </span>
+          <h3>Open and auditable</h3>
+          <p>MIT-licensed source, CI-built firmware, and a full third-party license bundle in every download.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section wrap" id="hardware">
+      <div class="section-head">
+        <p class="eyebrow">03 / wiring</p>
+        <h2>One board, five parts.</h2>
+        <p>The firmware targets an ESP32 DevKit V1 with an SSD1306 OLED, an INMP441 microphone, and a MAX98357A amplifier.</p>
+      </div>
+
+      <div class="hardware-grid">
+        <div class="pin-table">
+          <table>
+            <thead>
+              <tr><th>Part</th><th>Connection</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>SSD1306 128×64 OLED</td><td>SDA GPIO4 · SCL GPIO15 · 3.3 V</td></tr>
+              <tr><td>INMP441 microphone</td><td>SCK GPIO26 · WS GPIO25 · SD GPIO32</td></tr>
+              <tr><td>MAX98357A amplifier</td><td>BCLK GPIO14 · LRC GPIO27 · DIN GPIO33</td></tr>
+              <tr><td>Push-to-talk button</td><td>GPIO5 to GND</td></tr>
+              <tr><td>Wake-word button</td><td>GPIO19 to GND</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="hardware-notes">
+          <div class="note">
+            <strong>Power</strong>
+            <p>Feed the MAX98357A from 5 V. The OLED and microphone run at 3.3 V.</p>
+          </div>
+          <div class="note">
+            <strong>Wi-Fi</strong>
+            <p>The ESP32 is 2.4 GHz only. 5 GHz networks will not appear in the portal.</p>
+          </div>
+          <div class="note warn">
+            <strong>Audio leaves the board</strong>
+            <p>The device streams captured audio to the Xiaozhi server you configure. Review that service’s privacy policy before use.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section wrap" id="faq">
+      <div class="section-head">
+        <p class="eyebrow">04 / questions</p>
+        <h2>Before you flash.</h2>
+      </div>
+
+      <div class="faq-list">
+        <details>
+          <summary>Does “Hi ESP” actually work on the classic ESP32?</summary>
+          <p>It is experimental. Espressif documents WakeNet9s for the ESP32-C3/C5/C6, not the classic ESP32. This build packs the model, links the engine, and calls the interface, but detection, false triggers, heap margin, and CPU load have not been validated on hardware here. If initialization fails, the device falls back to button-to-talk. The first boot should be treated as a test.</p>
+        </details>
+        <details>
+          <summary>What gets erased when I install?</summary>
+          <p>The complete merged image is written at <code>0x0</code>. That erases NVS, saved Wi-Fi networks, and activation state. Back up anything you need first.</p>
+        </details>
+        <details>
+          <summary>Which browser and cable do I need?</summary>
+          <p>Use desktop Chrome or Edge over HTTPS. The installer uses Web Serial, so Safari and Firefox will not work. Use a USB data cable, not a charge-only cable.</p>
+        </details>
+        <details>
+          <summary>What if the board is not detected?</summary>
+          <p>Hold the <strong>BOOT</strong> button while plugging the board in. On Windows you may also need the CH340 or CP210x USB driver.</p>
+        </details>
+        <details>
+          <summary>Is there a 128×32 installer?</summary>
+          <p>Not yet. The 128×32 variant builds and is included in the release ZIPs, but this page only serves the 128×64 image.</p>
+        </details>
+        <details>
+          <summary>Is this an official Xiaozhi or Espressif product?</summary>
+          <p>No. It is an unofficial fork of <a href="https://github.com/78/xiaozhi-esp32" target="_blank" rel="noopener">xiaozhi-esp32</a>, not affiliated with the upstream project, Espressif, or the Xiaozhi cloud service.</p>
+        </details>
+        <details>
+          <summary>Where does my audio go?</summary>
+          <p>To the chat server configured on the device. The default is the official Xiaozhi service; you can set a different OTA URL under Advanced settings in the portal. This installer page is static and does not collect analytics.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section wrap">
+      <div class="manual-card">
+        <div>
+          <p class="eyebrow">05 / manual</p>
+          <h2>Prefer the command line?</h2>
+          <p>Download the merged image from the repository, then flash it at <code>0x0</code>.</p>
+        </div>
+        <pre><code>esptool.py --chip esp32 --port COM4 --baud 921600 \
   write_flash --flash_mode dio --flash_freq 40m --flash_size 4MB \
-  0x0 ai-assistance-128x64.bin</pre>
-  <p class="muted">The same image is available in <code>docs/flasher/ai-assistance-128x64.bin</code> in the repository.</p>
+  0x0 ai-assistance-128x64.bin</code></pre>
+      </div>
+    </section>
+  </main>
 
-  <h2>Licenses</h2>
-  <p>
-    The firmware is MIT-licensed. The download is accompanied by the full
-    third-party notices and license texts:
-  </p>
-  <ul>
-    <li><a href="../LICENSE">MIT license</a> (upstream project and this fork)</li>
-    <li><a href="../THIRD_PARTY_NOTICES.md">Third-party notices</a></li>
-    <li><a href="../licenses/ESP-SR.txt">ESP-SR license</a> — the wake-word model may only be used on Espressif chips</li>
-    <li><a href="../licenses/Espressif-MIT-esp_new_jpeg.txt">Espressif MIT (esp_new_jpeg)</a> — also limited to Espressif products</li>
-    <li><a href="../licenses/Apache-2.0.txt">Apache License 2.0</a></li>
-    <li><a href="../licenses/BSD-3-Clause-Silk.txt">BSD-3-Clause (SILK resampler)</a></li>
-    <li><a href="../licenses/OFL-1.1.txt">SIL OFL 1.1</a> (Noto fonts)</li>
-    <li><a href="../licenses/FontAwesome-Free.txt">Font Awesome Free</a> and <a href="../licenses/CC-BY-4.0.txt">CC BY 4.0</a></li>
-  </ul>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <strong>AI Assistance</strong>
+        <p>An unofficial English Xiaozhi firmware for the ESP32 DevKit V1. Free to use, modify, and share under the MIT license. Not affiliated with the upstream project or its cloud service.</p>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="https://github.com/AAAYUSH555/ai-assistance-esp32" target="_blank" rel="noopener">Source</a>
+        <a href="https://github.com/AAAYUSH555/ai-assistance-esp32/releases/tag/v2.1.0" target="_blank" rel="noopener">Release v2.1.0</a>
+        <a href="https://github.com/AAAYUSH555/ai-assistance-esp32/issues" target="_blank" rel="noopener">Issues</a>
+        <a href="../THIRD_PARTY_NOTICES.md">Third-party notices</a>
+        <a href="../LICENSE">MIT license</a>
+      </nav>
+    </div>
 
-  <footer>
-    Unofficial fork of <a href="https://github.com/78/xiaozhi-esp32">xiaozhi-esp32</a>.
-    Source and issue tracker:
-    <a href="https://github.com/AAAYUSH555/ai-assistance-esp32">AAAYUSH555/ai-assistance-esp32</a>.
-    Not affiliated with the upstream project or its cloud service.
+    <div class="wrap license-row">
+      <span>Licenses:</span>
+      <a href="../LICENSE">MIT</a>
+      <a href="../licenses/ESP-SR.txt">ESP-SR</a>
+      <a href="../licenses/Espressif-MIT-esp_new_jpeg.txt">esp_new_jpeg</a>
+      <a href="../licenses/Apache-2.0.txt">Apache-2.0</a>
+      <a href="../licenses/BSD-3-Clause-Silk.txt">BSD-3-Clause</a>
+      <a href="../licenses/OFL-1.1.txt">OFL-1.1</a>
+      <a href="../licenses/FontAwesome-Free.txt">Font Awesome</a>
+      <a href="../licenses/CC-BY-4.0.txt">CC BY 4.0</a>
+      <a href="../licenses/README.md">All texts</a>
+    </div>
   </footer>
-</main>
 
-<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 </body>
 </html>
