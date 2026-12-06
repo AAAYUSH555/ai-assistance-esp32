@@ -7,9 +7,16 @@ This file is for the maintainer. It is not part of the firmware build.
 Tracked on purpose:
 
 - Source, board files, locales, docs, and the two CI workflows.
-- `licenses/` — full text of every third-party license referenced by the project.
+- `licenses/` — full text of every third-party license referenced by the project, including the Noto SIL OFL and Font Awesome CC BY 4.0 texts.
 - `docs/flasher/ai-assistance-128x64.bin` — the prebuilt 4 MB image used by the browser installer. It is the only binary in the repository.
 - `dependencies.lock` — pins every managed component to an exact version so a fresh clone builds the same firmware.
+
+Release ZIPs contain `INSTALL.txt`, the merged image named
+`ai-assistance-128x64.bin` or `ai-assistance-128x32.bin`, `README.md`,
+`RELEASE_NOTES.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, and the complete
+`licenses/` directory.
+The Pages workflow copies `LICENSE`, `THIRD_PARTY_NOTICES.md`, and `licenses/`
+to the site root so the installer's license links work beside the download.
 
 Ignored on purpose (see `.gitignore`):
 
@@ -83,7 +90,11 @@ git tag v2.1.0
 git push origin v2.1.0
 ```
 
-To rebuild the installer image locally after a firmware change, build **only** the 128x64 variant. Building both variants leaves the 128x32 merged binary in `build/`, which would be the wrong image for the installer:
+`scripts/release.py` now rebuilds its target ZIPs on every run instead of
+silently skipping an existing file. To rebuild the installer image locally
+after a firmware change, build **only** the 128x64 variant. Building both
+variants leaves the 128x32 merged binary in `build/`, which would be the wrong
+image for the installer:
 
 ```bash
 python scripts/release.py bread-compact-esp32 --name bread-compact-esp32
@@ -98,29 +109,33 @@ python -c "from pathlib import Path; print(Path('build/generated_assets.bin').st
 idf.py size
 ```
 
-The assets image should be roughly 130 KB (it was 0 bytes in the button-only build). The app partition should still report about 8% free.
+The assets image should be roughly 130 KB (it was 0 bytes in the button-only build). The app partition should still report a healthy free margin; the exact figure is recorded below.
 
 The 2.1.0 build in this repository produced:
 
 | Artifact | Size | SHA-256 |
 | --- | --- | --- |
-| `docs/flasher/ai-assistance-128x64.bin` | 2,747,542 B | `32C2EE89AF063743EEF72F4298AF00725B456FC68C4126819516933E45472FF2` |
-| `releases/v2.1.0_bread-compact-esp32.zip` | 1,607,636 B | `16662AB555D28A0F6EA5424534EF28CE44E288DC1F50825FD627D280B284818B` |
+| `docs/flasher/ai-assistance-128x64.bin` | 2,747,542 B | `73D9D5CC9101AE03E6A57B1B94B415559DE72C6DFD8CE7BE51F29419F71B5839` |
+| `releases/v2.1.0_bread-compact-esp32.zip` | 1,527,151 B | `7849888D106ADEF2CDE8B5D735A281B501EE91F133EBB72A08C305A2BB63D0D2` |
+| `releases/v2.1.0_bread-compact-esp32-128x32.zip` | 1,527,151 B | `A0844F930B055DBA6C495295CCEB81A1BCBA6C2B2D17BE79D83CFF227EC333BE` |
 
-The app is `0x23b920` bytes in the `0x270000` factory partition (`0x346e0`, 8% free). The assets image is 126,102 bytes and contains one model, `wn9s_hiesp`.
+The 128x64 app is `0x201350` bytes in the `0x270000` factory partition
+(`0x6ecb0`, 18% free). The 128x32 app is `0x201380` bytes (`0x6ec80`, 18%
+free). The assets image is 126,102 bytes and contains one model, `wn9s_hiesp`.
 
-The ZIP hash above is from the local verification build. The CI workflow rebuilds both ZIPs in the ESP-IDF container and publishes its own `SHA256SUMS.txt`; those hashes can differ. The flasher image hash is stable because the binary is committed.
+The ZIP hash above is from the local verification build. The CI workflow rebuilds both ZIPs in the ESP-IDF container and publishes its own `SHA256SUMS.txt`; those hashes can differ. ZIP hashes also change whenever the archives are repackaged because ZIP entries carry timestamps; the merged-image hash is the stable reference for the checked-in installer. The flasher image is committed to the repository, so its hash is fixed for this release; rebuild it from the 128x64 variant if you change the firmware.
 
 Keep the binary in sync with the source. If you change the firmware but not the installer image, users will flash an older build.
 
 ## 6. Licensing review before publishing
 
-- [x] Root `LICENSE` is the upstream MIT license and is kept unchanged.
-- [x] `THIRD_PARTY_NOTICES.md` lists every managed component, font, icon set, and model used by the build.
-- [x] `licenses/` contains the full Apache-2.0, BSD-3-Clause, OFL-1.1, ESP-SR, FreeType, DejaVu, LVGL, and Font Awesome texts.
-- [x] ESP-SR's “Espressif products only” restriction is called out.
+- [x] Root `LICENSE` keeps the upstream MIT notices and adds the fork's copyright line.
+- [x] `THIRD_PARTY_NOTICES.md` describes the actual 2.1.0 build: `wn9s_hiesp`, the enabled wake word, the Noto font, `dl_fft`'s Apache-2.0 headers, and the prebuilt image.
+- [x] `licenses/` contains the full Apache-2.0, BSD-3-Clause (Opus and SILK), OFL-1.1, CC-BY-4.0, ESP-SR, esp_new_jpeg, FreeType, DejaVu, LVGL, and Font Awesome texts.
+- [x] The “Espressif products only” restriction is called out for both ESP-SR and esp_new_jpeg.
 - [x] Font Awesome CC BY 4.0 / OFL attribution is retained.
-- [x] No official logo, no “official build” claim, neutral `ai-assistance` name.
+- [x] Release ZIPs and the Pages site ship `LICENSE`, `THIRD_PARTY_NOTICES.md`, and `licenses/`.
+- [x] No official logo used as project identity, no “official build” claim, neutral `ai-assistance` name.
 - [x] No API keys, activation codes, or account credentials in the tree.
 - [x] The prebuilt binary does not point at a private server.
 

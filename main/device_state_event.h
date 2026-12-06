@@ -2,6 +2,7 @@
 #define _DEVICE_STATE_EVENT_H_
 
 #include <esp_event.h>
+#include <cstdint>
 #include <functional>
 #include <vector>
 #include <mutex>
@@ -24,15 +25,25 @@ public:
     DeviceStateEventManager(const DeviceStateEventManager&) = delete;
     DeviceStateEventManager& operator=(const DeviceStateEventManager&) = delete;
 
-    void RegisterStateChangeCallback(std::function<void(DeviceState, DeviceState)> callback);
+    using StateChangeCallback = std::function<void(DeviceState, DeviceState)>;
+
+    // Returns an ID that can be passed to UnregisterStateChangeCallback().
+    uint32_t RegisterStateChangeCallback(StateChangeCallback callback);
+    void UnregisterStateChangeCallback(uint32_t callback_id);
     void PostStateChangeEvent(DeviceState previous_state, DeviceState current_state);
-    std::vector<std::function<void(DeviceState, DeviceState)>> GetCallbacks();
+    std::vector<StateChangeCallback> GetCallbacks();
 
 private:
     DeviceStateEventManager();
     ~DeviceStateEventManager();
 
-    std::vector<std::function<void(DeviceState, DeviceState)>> callbacks_;
+    struct CallbackEntry {
+        uint32_t id;
+        StateChangeCallback callback;
+    };
+
+    std::vector<CallbackEntry> callbacks_;
+    uint32_t next_callback_id_ = 1;
     std::mutex mutex_;
 };
 

@@ -1,0 +1,52 @@
+MIT-licensed components
+=======================
+
+The components below are distributed under the MIT License. The license text
+at the end of this file applies to each of them. The copyright notice for each
+component is the notice shipped with that component.
+
+- tny-robotics/sh1106-esp-idf 1.0.2
+  Copyright (c) 2025 TNY Robotics
+
+- txp666/otto-emoji-gif-component 1.0.2
+  Copyright (c) 2025 小鹏
+
+- 78/esp-wifi-connect 2.6.2
+  The component ships no separate copyright line; the MIT license is declared
+  in its idf_component.yml metadata.
+
+- 78/esp-opus-encoder 2.4.1 (the C++ wrapper; the SILK resampler headers are
+  Copyright (c) 2006-2011 Skype Limited under BSD-3-Clause, see
+  BSD-3-Clause-Silk.txt)
+
+- 78/xiaozhi-fonts 1.5.5 (build scripts only; the component ships no separate
+  copyright line. The generated Noto font data is SIL OFL 1.1, see
+  OFL-1.1.txt.)
+
+- Font Awesome Free code (the icon font data is covered separately in
+  FontAwesome-Free.txt)
+  Copyright 2022 Fonticons, Inc.
+
+- The upstream xiaozhi-esp32 application code and this fork's changes are
+  covered by the repository-root LICENSE.
+
+MIT License
+-----------
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

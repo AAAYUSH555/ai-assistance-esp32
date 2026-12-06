@@ -12,7 +12,7 @@ Espressif's **WakeNet9s** model. The model is the "Hi ESP" one (`wn9s_hiesp`).
 | Phrase | **"Hi ESP"** |
 | Model size | 125,943 B (inside a 126,102 B assets image) |
 | Model location | `assets` partition (1.5 MB, previously empty) |
-| App partition | unchanged, about 8% free |
+| App partition | 18% free in the 128x64 build (`0x6ecb0` bytes) |
 | Fallback | button-to-talk if initialization fails |
 
 The model is packed into `generated_assets.bin` by
@@ -30,21 +30,23 @@ However, the ESP32 build of `esp-sr` already contains the WakeNet9s engine:
   `esp_sr_wakenet9s_quantized`.
 - `esp_wn_models.c.obj` has relocation entries for both the WakeNet9 and
   WakeNet9s interfaces.
-- The current `xiaozhi.map` already links `wakenet9s_quantized.c.obj` into the
-  app, even when wake word is disabled.
+- The 2.1.0 `xiaozhi.map` links `wakenet9s_quantized.c.obj` into the app.
 
-The only firmware gate was this Kconfig dependency:
+The only firmware gate was the app's wake-word choice in
+`main/Kconfig.projbuild`:
 
 ```text
-depends on IDF_TARGET_ESP32C3 || IDF_TARGET_ESP32C5 || IDF_TARGET_ESP32C6 || (IDF_TARGET_ESP32 && SPIRAM)
+config USE_ESP_WAKE_WORD
+    depends on IDF_TARGET_ESP32C3 || IDF_TARGET_ESP32C5 || IDF_TARGET_ESP32C6 || (IDF_TARGET_ESP32 && SPIRAM)
 ```
 
-This fork changes it to allow `IDF_TARGET_ESP32` without PSRAM and selects
-`wn9s_hiesp`.
+The `esp-sr` 2.1.5 component already exposes `SR_WN_WN9S_HIESP` without a
+target restriction. This fork adds plain `IDF_TARGET_ESP32` to the app
+dependency and selects `wn9s_hiesp` for the bread-compact board.
 
 ## What was verified without hardware
 
-- The project builds with ESP-IDF 5.5 for `esp32`.
+- The project builds with ESP-IDF 5.5.6 for `esp32`.
 - `generated_assets.bin` is 126,102 bytes and contains a valid assets container
   (checksum `0xFF1C`, two files). `srmodels.bin` is 125,943 bytes and holds
   exactly one model, `wn9s_hiesp`; the Chinese `wn9_nihaoxiaozhi_tts` model is
@@ -60,11 +62,12 @@ This fork changes it to allow `IDF_TARGET_ESP32` without PSRAM and selects
 - `model_init()` calls `get_static_srmodels()`, which `srmodel_load()` fills
   with pointers into the mmap'd assets partition. The 125 KB of weights are
   not copied into RAM.
-- The app image is `0x23b920` bytes in the `0x270000` factory partition:
-  `0x346e0` (8%) free. The merged image is 2,747,542 bytes and ends exactly at
-  the end of the assets partition (`0x280000 + 126,102`).
+- The 128x64 app image is `0x201350` bytes in the `0x270000` factory
+  partition: `0x6ecb0` (18%) free. The merged image is 2,747,542 bytes and ends
+  exactly at the end of the assets partition (`0x280000 + 126,102`).
 - The 128x32 variant also builds with the same assets image. Its app is
-  `0x23b950` bytes with `0x346b0` (8%) free.
+  `0x201380` bytes in the same `0x270000` factory partition: `0x6ec80` (18%)
+  free. The merged image is also 2,747,542 bytes.
 - The wake-word initialization path has null checks for the model interface
   and the engine instance. If either is missing, it logs an error and returns
   `false`; `AudioService::EnableWakeWordDetection()` then leaves the device in

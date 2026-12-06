@@ -669,7 +669,13 @@ def get_text_font_path(builtin_text_font, xiaozhi_fonts_path):
     """
     if not builtin_text_font or 'basic' not in builtin_text_font:
         return None
-    
+
+    # The Noto fonts are compiled into the application image. The font
+    # component has no "common" cbin counterpart for them, so there is no
+    # runtime font asset to pack.
+    if builtin_text_font.startswith('font_noto_'):
+        return None
+
     # Convert from basic to common font name
     # e.g., font_puhui_basic_16_4 -> font_puhui_common_16_4.bin
     font_name = builtin_text_font.replace('basic', 'common') + '.bin'

@@ -5,6 +5,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <memory>
 
 #include "device_state.h"
 
@@ -41,6 +42,12 @@ private:
         kSleepy,
     };
 
+    struct StateSignals {
+        std::atomic<bool> speaking{false};
+        std::atomic<bool> listening{false};
+        std::atomic<bool> state_changed{false};
+    };
+
     static Expression EmotionToExpression(const char* emotion);
     static void TimerCallback(lv_timer_t* timer);
 
@@ -69,6 +76,7 @@ private:
     lv_timer_t* timer_ = nullptr;
 
     Expression expression_ = kNeutral;
+    uint32_t state_callback_id_ = 0;
     uint32_t last_signature_ = 0xFFFFFFFFu;
 
     bool blinking_ = false;
@@ -82,9 +90,9 @@ private:
     uint32_t next_gaze_ms_ = 0;
     uint32_t anim_ms_ = 0;
 
-    std::atomic<bool> speaking_{false};
-    std::atomic<bool> listening_{false};
-    std::atomic<bool> state_changed_{false};
+    // Shared with the state-change callback so an in-flight callback can never
+    // dereference a destroyed OledFace.
+    std::shared_ptr<StateSignals> state_signals_ = std::make_shared<StateSignals>();
 };
 
 #endif  // OLED_FACE_H

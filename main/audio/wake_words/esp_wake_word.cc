@@ -1,7 +1,7 @@
 #include "esp_wake_word.h"
+
 #include <esp_log.h>
 #include <esp_system.h>
-
 
 #define TAG "EspWakeWord"
 
@@ -34,13 +34,13 @@ bool EspWakeWord::Initialize(AudioCodec* codec, srmodel_list_t* models_list) {
         ESP_LOGE(TAG, "Failed to initialize wakenet model");
         return false;
     }
-    if(wakenet_model_->num > 1) {
+    if (wakenet_model_->num > 1) {
         ESP_LOGW(TAG, "More than one model found, using the first one");
     } else if (wakenet_model_->num == 0) {
         ESP_LOGE(TAG, "No model found");
         return false;
     }
-    char *model_name = wakenet_model_->model_name[0];
+    char* model_name = wakenet_model_->model_name[0];
     wakenet_iface_ = (esp_wn_iface_t*)esp_wn_handle_from_name(model_name);
     if (wakenet_iface_ == nullptr) {
         ESP_LOGE(TAG, "Wake word model '%s' is not supported by this build", model_name);
@@ -78,7 +78,8 @@ void EspWakeWord::Feed(const std::vector<int16_t>& data) {
         return;
     }
 
-    int res = wakenet_iface_->detect(wakenet_data_, (int16_t *)data.data());
+    int res = wakenet_iface_->detect(
+        wakenet_data_, const_cast<int16_t*>(data.data()));
     if (res > 0) {
         last_detected_wake_word_ = wakenet_iface_->get_word_name(wakenet_data_, res);
         running_ = false;

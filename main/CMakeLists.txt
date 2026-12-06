@@ -74,6 +74,11 @@ elseif(CONFIG_BOARD_TYPE_BREAD_COMPACT_ML307)
     set(BUILTIN_ICON_FONT font_awesome_14_1)
 elseif(CONFIG_BOARD_TYPE_BREAD_COMPACT_ESP32)
     set(BOARD_TYPE "bread-compact-esp32")
+    # This fork ships an English UI. Use the OFL-licensed Noto bitmap font
+    # instead of the legacy PuHuiTi-derived font, which also frees application
+    # flash on the 4 MB board.
+    set(BUILTIN_TEXT_FONT font_noto_basic_14_1)
+    set(BUILTIN_ICON_FONT font_awesome_14_1)
 elseif(CONFIG_BOARD_TYPE_BREAD_COMPACT_ESP32_LCD)
     set(BOARD_TYPE "bread-compact-esp32-lcd")
     set(BUILTIN_TEXT_FONT font_puhui_basic_14_1)

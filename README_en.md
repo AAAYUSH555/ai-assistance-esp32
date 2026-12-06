@@ -1,6 +1,12 @@
 # An MCP-based Chatbot
 
-(English | [中文](README.md) | [日本語](README_ja.md))
+> **Upstream documentation (reference only).** This file describes the
+> original multi-board xiaozhi-esp32 project, not this English ESP32 fork.
+> For the fork's README, build instructions, and installer, see
+> [README.md](README.md). Some upstream boards and options are not supported
+> here.
+
+(English | [中文](README_upstream.md) | [日本語](README_ja.md))
 
 ## Introduction
 

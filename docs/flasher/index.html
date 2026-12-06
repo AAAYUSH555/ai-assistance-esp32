@@ -68,13 +68,15 @@
 <main>
   <h1>AI Assistance</h1>
   <p class="muted">English Xiaozhi firmware for ESP32 DevKit V1 + SSD1306 128×64 + INMP441 + MAX98357A</p>
+  <p class="muted">Version 2.1.0 · unofficial fork of xiaozhi-esp32</p>
 
   <div class="panel warn">
     <strong>Read first.</strong>
     <ul>
-      <li>This writes a full 4 MB image at offset <code>0x0</code>. Saved Wi-Fi networks, NVS settings, and activation state are <strong>erased</strong>.</li>
+      <li>This writes the complete merged image at offset <code>0x0</code> (bootloader, partition table, application, and wake-word assets). Saved Wi-Fi networks, NVS settings, and activation state are <strong>erased</strong>.</li>
       <li>Use a USB <strong>data</strong> cable. If the board is not detected, hold <strong>BOOT</strong> while plugging it in.</li>
       <li>The installer needs Chrome or Edge on desktop, served over HTTPS (GitHub Pages is fine).</li>
+      <li>Audio is streamed to the configured Xiaozhi chat server for recognition. Review that service's privacy policy before use.</li>
     </ul>
   </div>
 
@@ -107,7 +109,7 @@
 
   <h2>Controls</h2>
   <ul>
-    <li>Say <strong>"Hi ESP"</strong> to start hands-free. This is experimental on the classic ESP32; if it fails to initialise, use the buttons.</li>
+    <li>Say <strong>"Hi ESP"</strong> to start hands-free. This is experimental on the classic ESP32; if it fails to initialize, use the buttons.</li>
     <li>Hold <strong>GPIO5</strong> for push-to-talk, or click <strong>BOOT</strong> to start/stop.</li>
   </ul>
 
@@ -117,10 +119,26 @@
   0x0 ai-assistance-128x64.bin</pre>
   <p class="muted">The same image is available in <code>docs/flasher/ai-assistance-128x64.bin</code> in the repository.</p>
 
+  <h2>Licenses</h2>
+  <p>
+    The firmware is MIT-licensed. The download is accompanied by the full
+    third-party notices and license texts:
+  </p>
+  <ul>
+    <li><a href="../LICENSE">MIT license</a> (upstream project and this fork)</li>
+    <li><a href="../THIRD_PARTY_NOTICES.md">Third-party notices</a></li>
+    <li><a href="../licenses/ESP-SR.txt">ESP-SR license</a> — the wake-word model may only be used on Espressif chips</li>
+    <li><a href="../licenses/Espressif-MIT-esp_new_jpeg.txt">Espressif MIT (esp_new_jpeg)</a> — also limited to Espressif products</li>
+    <li><a href="../licenses/Apache-2.0.txt">Apache License 2.0</a></li>
+    <li><a href="../licenses/BSD-3-Clause-Silk.txt">BSD-3-Clause (SILK resampler)</a></li>
+    <li><a href="../licenses/OFL-1.1.txt">SIL OFL 1.1</a> (Noto fonts)</li>
+    <li><a href="../licenses/FontAwesome-Free.txt">Font Awesome Free</a> and <a href="../licenses/CC-BY-4.0.txt">CC BY 4.0</a></li>
+  </ul>
+
   <footer>
-    Unofficial fork of <a href="https://github.com/78/xiaozhi-esp32">xiaozhi-esp32</a> (MIT).
-    Third-party notices are in
-    <a href="https://github.com/AAAYUSH555/ai-assistance-esp32/blob/main/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>.
+    Unofficial fork of <a href="https://github.com/78/xiaozhi-esp32">xiaozhi-esp32</a>.
+    Source and issue tracker:
+    <a href="https://github.com/AAAYUSH555/ai-assistance-esp32">AAAYUSH555/ai-assistance-esp32</a>.
     Not affiliated with the upstream project or its cloud service.
   </footer>
 </main>

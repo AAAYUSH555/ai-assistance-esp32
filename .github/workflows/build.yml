@@ -33,6 +33,46 @@ jobs:
           sha256sum *.zip > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
+      - name: Verify every ZIP contains the license bundle
+        shell: bash
+        run: |
+          python - <<'PY'
+          import sys
+          import zipfile
+          from pathlib import Path
+
+          required = [
+              "INSTALL.txt",
+              "README.md",
+              "RELEASE_NOTES.md",
+              "LICENSE",
+              "THIRD_PARTY_NOTICES.md",
+              "licenses/Apache-2.0.txt",
+              "licenses/BSD-3-Clause-Opus.txt",
+              "licenses/BSD-3-Clause-Silk.txt",
+              "licenses/CC-BY-4.0.txt",
+              "licenses/DejaVu.txt",
+              "licenses/ESP-SR.txt",
+              "licenses/Espressif-MIT-esp_new_jpeg.txt",
+              "licenses/FontAwesome-Free.txt",
+              "licenses/FreeType.txt",
+              "licenses/LVGL.txt",
+              "licenses/MIT-components.txt",
+              "licenses/OFL-1.1.txt",
+              "licenses/README.md",
+          ]
+          zips = sorted(Path("releases").glob("*.zip"))
+          if not zips:
+              sys.exit("no release ZIPs were produced")
+          for archive in zips:
+              with zipfile.ZipFile(archive) as zf:
+                  names = set(zf.namelist())
+              missing = [name for name in required if name not in names]
+              if missing:
+                  sys.exit(f"{archive}: missing {missing}")
+              print(f"{archive.name}: license bundle OK")
+          PY
+
       - uses: actions/upload-artifact@v4
         with:
           name: firmware
@@ -47,6 +87,8 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           name: firmware
@@ -54,7 +96,7 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
+          body_path: docs/RELEASE_NOTES_${{ github.ref_name }}.md
           files: |
             firmware/*.zip
             firmware/SHA256SUMS.txt
-          generate_release_notes: true

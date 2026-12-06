@@ -1,115 +1,101 @@
-name: Runtime bug report
-description: Report runtime bugs
+name: Runtime problem
+description: The firmware boots but audio, display, Wi-Fi, portal, or wake word misbehaves.
 labels: ['bug']
 body:
+  - type: markdown
+    attributes:
+      value: |
+        The "Hi ESP" wake word is experimental on the classic ESP32 and has not
+        been hardware-validated in this repository. If wake-word initialization
+        fails, the device is designed to fall back to button-to-talk; please say
+        so in the report.
   - type: checkboxes
     id: checklist
     attributes:
-      label: Answers checklist.
-      description: Before submitting a new issue, please follow the checklist and try to find the answer.
+      label: Checklist
+      description: Please check these before opening an issue.
       options:
-        - label: I  have read the documentation [XiaoZhi AI Programming Guide](https://ccnphfhqs21z.feishu.cn/wiki/F5krwD16viZoF0kKkvDcrZNYnhb) and the issue is not addressed there.
+        - label: I read the README, `docs/WAKE_WORD.md`, and the troubleshooting section.
           required: true
-        - label: I have updated my firmware to the latest version and checked that the issue is present there.
+        - label: I searched the issue tracker for the same problem.
           required: true
-        - label: I have searched the issue tracker for a similar issue and not found a similar issue.
+        - label: I can reproduce the problem with the prebuilt installer image or a clean build of this fork.
           required: true
   - type: input
-    id: xiaozhi_ai_firmware_version
+    id: version
     attributes:
-      label: XiaoZhi AI firmware version.
-      description: On which firmware version does this issue occur on?
-      placeholder: ex. v1.2.1_bread-compact-wifi
+      label: Firmware version or commit
+      description: Run `git describe --tags --always`, or give the installer version.
+      placeholder: v2.1.0 or a commit hash
     validations:
       required: true
   - type: dropdown
-    id: operating_system
+    id: variant
     attributes:
-      label: Operating System used.
-      multiple: false
+      label: Build variant
       options:
-        - Windows
-        - Linux
-        - macOS
+        - 128x64 OLED (with animated face)
+        - 128x32 OLED (icon layout)
+        - Custom configuration
     validations:
       required: true
   - type: dropdown
-    id: build
+    id: wake_word
     attributes:
-      label: How did you build your project?
-      multiple: false
+      label: Wake word
       options:
-        - Command line with CMake
-        - Command line with idf.py
-        - CLion IDE
-        - VS Code IDE/Cursor
-        - Other (please specify in More Information)
+        - Enabled ("Hi ESP")
+        - Disabled (button-to-talk only)
+        - Not sure
     validations:
       required: true
   - type: dropdown
-    id: windows_comand_line
+    id: power
     attributes:
-      label: If you are using Windows, please specify command line type.
-      multiple: false
-      options:
-        - PowerShell
-        - CMD
-    validations:
-      required: false
-  - type: dropdown
-    id: power_supply
-    attributes:
-      label: Power Supply used.
-      multiple: false
+      label: Power supply
       options:
         - USB
-        - External 5V
-        - External 3.3V
+        - External 5 V
+        - External 3.3 V
         - Battery
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: What is the expected behavior?
-      description: Please provide a clear and concise description of the expected behavior.
-      placeholder: I expected it to...
+      label: Expected behavior
+      placeholder: I expected...
     validations:
       required: true
   - type: textarea
     id: actual
     attributes:
-      label: What is the actual behavior?
-      description: Please describe actual behavior.
-      placeholder: Instead it...
+      label: Actual behavior
+      placeholder: Instead...
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Steps to reproduce.
-      description: 'How do you trigger this bug? Please walk us through it step by step. Please attach your code here.'
+      label: Steps to reproduce
       value: |
         1. Step
         2. Step
         3. Step
-        ...
     validations:
       required: true
   - type: textarea
-    id: debug_logs
+    id: logs
     attributes:
-      label: Debug Logs.
-      description: Debug log goes here, should contain the backtrace, as well as the reset source if it is a crash.
-      placeholder: Your log goes here.
+      label: Serial log
+      description: Paste the relevant lines from `idf.py monitor` at 115200 baud. Remove Wi-Fi credentials, MAC addresses, IP addresses, and activation codes.
       render: plain
     validations:
       required: false
   - type: textarea
     id: more-info
     attributes:
-      label: More Information.
-      description: Do you have any other information from investigating this?
-      placeholder: ex. Any more.
+      label: Additional context
+      description: Wiring changes, server/OTA URL, display model, or anything else that may matter.
     validations:
       required: false

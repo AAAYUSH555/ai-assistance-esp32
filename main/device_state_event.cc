@@ -1,5 +1,8 @@
 #include "device_state_event.h"
 
+#include <algorithm>
+#include <utility>
+
 ESP_EVENT_DEFINE_BASE(XIAOZHI_STATE_EVENTS);
 
 DeviceStateEventManager& DeviceStateEventManager::GetInstance() {
@@ -7,9 +10,21 @@ DeviceStateEventManager& DeviceStateEventManager::GetInstance() {
     return instance;
 }
 
-void DeviceStateEventManager::RegisterStateChangeCallback(std::function<void(DeviceState, DeviceState)> callback) {
+uint32_t DeviceStateEventManager::RegisterStateChangeCallback(StateChangeCallback callback) {
     std::lock_guard<std::mutex> lock(mutex_);
-    callbacks_.push_back(callback);
+    const uint32_t id = next_callback_id_++;
+    callbacks_.push_back({id, std::move(callback)});
+    return id;
+}
+
+void DeviceStateEventManager::UnregisterStateChangeCallback(uint32_t callback_id) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    callbacks_.erase(
+        std::remove_if(callbacks_.begin(), callbacks_.end(),
+                       [callback_id](const CallbackEntry& entry) {
+                           return entry.id == callback_id;
+                       }),
+        callbacks_.end());
 }
 
 void DeviceStateEventManager::PostStateChangeEvent(DeviceState previous_state, DeviceState current_state) {
@@ -20,9 +35,14 @@ void DeviceStateEventManager::PostStateChangeEvent(DeviceState previous_state, D
     esp_event_post(XIAOZHI_STATE_EVENTS, XIAOZHI_STATE_CHANGED_EVENT, &event_data, sizeof(event_data), portMAX_DELAY);
 }
 
-std::vector<std::function<void(DeviceState, DeviceState)>> DeviceStateEventManager::GetCallbacks() {
+std::vector<DeviceStateEventManager::StateChangeCallback> DeviceStateEventManager::GetCallbacks() {
     std::lock_guard<std::mutex> lock(mutex_);
-    return callbacks_;
+    std::vector<StateChangeCallback> callbacks;
+    callbacks.reserve(callbacks_.size());
+    for (const auto& entry : callbacks_) {
+        callbacks.push_back(entry.callback);
+    }
+    return callbacks;
 }
 
 DeviceStateEventManager::DeviceStateEventManager() {

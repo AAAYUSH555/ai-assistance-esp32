@@ -1,11 +1,31 @@
-Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat)
+Noto font notices
+==================
+
+The firmware embeds a merged 14 px bitmap font generated from the Noto font
+families below. The bitmap conversion and subsetting are modifications for
+LVGL; the reserved font name "Source" is not used as the primary name of the
+merged font.
+
+Noto Sans
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
+
+Noto Emoji
+Copyright 2013 Google LLC
+
+Noto Sans Thai
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/thai)
+
+Noto Sans Arabic
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)
+
+Noto Sans CJK SC, TC, JP, and KR
+Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
-http://scripts.sil.org/OFL
+https://scripts.sil.org/OFL
 
 
------------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
 -----------------------------------------------------------
 

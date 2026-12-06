@@ -18,11 +18,22 @@ OledFace::OledFace(int width, int height) : width_(width), height_(height) {
         height_ = 48;
     }
 
-    DeviceStateEventManager::GetInstance().RegisterStateChangeCallback(
-        [this](DeviceState, DeviceState current) { SetDeviceState(current); });
+    auto signals = state_signals_;
+    state_callback_id_ = DeviceStateEventManager::GetInstance()
+                             .RegisterStateChangeCallback(
+                                 [signals](DeviceState, DeviceState current) {
+                                     signals->speaking.store(current == kDeviceStateSpeaking);
+                                     signals->listening.store(current == kDeviceStateListening);
+                                     signals->state_changed.store(true);
+                                 });
 }
 
 OledFace::~OledFace() {
+    if (state_callback_id_ != 0) {
+        DeviceStateEventManager::GetInstance()
+            .UnregisterStateChangeCallback(state_callback_id_);
+        state_callback_id_ = 0;
+    }
     if (timer_ != nullptr) {
         lv_timer_delete(timer_);
         timer_ = nullptr;
@@ -58,9 +69,9 @@ void OledFace::SetEmotion(const char* emotion) {
 }
 
 void OledFace::SetDeviceState(DeviceState state) {
-    speaking_.store(state == kDeviceStateSpeaking);
-    listening_.store(state == kDeviceStateListening);
-    state_changed_.store(true);
+    state_signals_->speaking.store(state == kDeviceStateSpeaking);
+    state_signals_->listening.store(state == kDeviceStateListening);
+    state_signals_->state_changed.store(true);
 }
 
 OledFace::Expression OledFace::EmotionToExpression(const char* emotion) {
@@ -123,8 +134,8 @@ void OledFace::TimerCallback(lv_timer_t* timer) {
 void OledFace::Tick(uint32_t now_ms) {
     anim_ms_ = now_ms;
 
-    if (state_changed_.exchange(false)) {
-        if (listening_.load()) {
+    if (state_signals_->state_changed.exchange(false)) {
+        if (state_signals_->listening.load()) {
             target_pupil_x_ = 0.0f;
             target_pupil_y_ = 0.7f;
         } else {
@@ -156,9 +167,9 @@ void OledFace::Tick(uint32_t now_ms) {
     }
 
     if (static_cast<int32_t>(now_ms - next_gaze_ms_) >= 0) {
-        if (speaking_.load() || listening_.load()) {
+        if (state_signals_->speaking.load() || state_signals_->listening.load()) {
             target_pupil_x_ = 0.0f;
-            target_pupil_y_ = listening_.load() ? 0.7f : 0.0f;
+            target_pupil_y_ = state_signals_->listening.load() ? 0.7f : 0.0f;
         } else if (expression_ == kThinking) {
             target_pupil_x_ = -1.0f;
             target_pupil_y_ = -1.4f;
@@ -181,7 +192,7 @@ void OledFace::Tick(uint32_t now_ms) {
     pupil_y_ += (target_pupil_y_ - pupil_y_) * 0.18f;
 
     float mouth_open = 0.0f;
-    if (speaking_.load()) {
+    if (state_signals_->speaking.load()) {
         float phase = now_ms * 0.013f;
         float wobble = 0.5f + 0.5f * sinf(phase * 2.7f);
         mouth_open = 0.2f + 0.8f * (0.5f + 0.5f * sinf(phase)) * wobble;
@@ -213,7 +224,7 @@ void OledFace::Tick(uint32_t now_ms) {
                          (static_cast<uint32_t>(py_sig & 0x1F) << 10) |
                          (static_cast<uint32_t>(open_sig & 0x1F) << 15) |
                          (static_cast<uint32_t>(expression_) << 20) |
-                         (static_cast<uint32_t>(speaking_.load() ? 1 : 0) << 24) |
+                         (static_cast<uint32_t>(state_signals_->speaking.load() ? 1 : 0) << 24) |
                          (anim_sig << 25);
     if (signature == last_signature_) {
         return;

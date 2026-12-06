@@ -1,6 +1,6 @@
 # AI Assistance — an English Xiaozhi firmware for ESP32
 
-A small, English-first build of the [Xiaozhi](https://github.com/78/xiaozhi-esp32) voice assistant for the cheapest usable hardware: an **ESP32 DevKit V1 + SSD1306 128×64 OLED + INMP441 microphone + MAX98357A amplifier**.
+A compact, English-first build of the [Xiaozhi](https://github.com/78/xiaozhi-esp32) voice assistant for one low-cost board: an **ESP32 DevKit V1 + SSD1306 128×64 OLED + INMP441 microphone + MAX98357A amplifier**.
 
 This is an unofficial fork. It is **not** affiliated with the upstream project, Espressif, or the Xiaozhi cloud service.
 
@@ -12,9 +12,10 @@ This is an unofficial fork. It is **not** affiliated with the upstream project, 
 - **Animated 32×48 face** in the left column of the 128×64 OLED, with chat text still visible on the right.
   Twelve expressions: neutral, happy, laughing, wink, heart, cool, dizzy, sad, angry, surprised, thinking, sleepy.
   The face reacts to `Display::SetEmotion()` and to idle / listening / speaking state.
-- **Hands-free "Hi ESP" wake word (experimental)**: Espressif's WakeNet9s engine on the plain ESP32, with no PSRAM. The 125 KB `wn9s_hiesp` model lives in the otherwise unused 1.5 MB assets partition. If the engine fails to initialise, the firmware falls back to button-to-talk automatically.
-- **OLED cold-boot fix**: the SSD1306 is initialised up to three times with a short delay, so a display that is slow to power up no longer leaves a blank screen.
+- **Hands-free "Hi ESP" wake word (experimental)**: Espressif's WakeNet9s engine on the plain ESP32, with no PSRAM. The 125 KB `wn9s_hiesp` model lives in the otherwise unused 1.5 MB assets partition. If the engine fails to initialize, the firmware falls back to button-to-talk automatically.
+- **OLED cold-boot fix**: the SSD1306 is initialized up to three times with a short delay, so a display that is slow to power up no longer leaves a blank screen.
 - **Wi-Fi stability fix**: the `sys_evt` task stack is raised from 2304 to 4096 bytes. The stock ESP32 build overflowed it while joining a network.
+- **OFL-licensed UI font**: the build uses Noto (SIL OFL 1.1) instead of the legacy PuHuiTi-derived default. That removes a font-redistribution ambiguity and leaves more application flash free.
 - **No-toolchain flashing** through a browser installer in [`docs/flasher`](docs/flasher/).
 - A 128×32 variant that keeps the original icon-based UI, for people who prefer the classic layout.
 
@@ -37,11 +38,12 @@ The board has **4 MB flash and no PSRAM**. That matters for the limitations belo
 
 1. Use **Chrome or Edge** on desktop.
 2. Open the web installer: `https://aaayush555.github.io/ai-assistance-esp32/flasher/`
-   (or serve `docs/` locally over HTTP).
+   (for a local preview, stage `docs/` with `LICENSE`, `THIRD_PARTY_NOTICES.md`,
+   and `licenses/` beside it as the Pages workflow does).
 3. Connect the board with a USB data cable. Hold **BOOT** while plugging it in if the board is not detected.
 4. Click **Install** and wait for the write to finish.
 
-A full image is written at offset `0x0`. **This erases NVS, saved Wi-Fi networks, and any activation state.**
+The complete merged image is written at offset `0x0`. **This erases NVS, saved Wi-Fi networks, and any activation state.**
 
 Manual flash with `esptool`:
 
@@ -75,8 +77,8 @@ The portal also lets you list, delete, and set a default saved network, and chan
 ## Wake word (experimental)
 
 - **Phrase:** "Hi ESP" — the free WakeNet9s model. There is no free English "Hi Xiaozhi" model (the `wn9s_nihaoxiaozhi` model is the Chinese phrase); custom English phrases require Espressif's paid wake-word service. The GPIO19 button still sends `Hi Xiaozhi` to the server.
-- **Model:** `wn9s_hiesp`, 125 KB, packed into the `assets` partition. The app partition and its free space are unchanged.
-- **Why experimental:** Espressif documents WakeNet9s for the ESP32-C3/C5/C6, not the classic ESP32. The engine is present in the ESP32 library and the firmware already links it, but runtime behaviour on this chip has not been hardware-validated in this repository.
+- **Model:** `wn9s_hiesp`, 125 KB, packed into the `assets` partition. The model does not consume application flash.
+- **Why experimental:** Espressif documents WakeNet9s for the ESP32-C3/C5/C6, not the classic ESP32. The engine is present in the ESP32 library and the firmware already links it, but runtime behavior on this chip has not been hardware-validated in this repository.
 - **Fallback:** if `EspWakeWord::Initialize()` fails, the serial log shows the reason and the device continues in button-to-talk mode. It cannot boot-loop because of a missing model.
 - **Disable:** set `CONFIG_USE_ESP_WAKE_WORD=n` (or choose "Disabled" under *Wake Word Implementation Type*) and rebuild.
 
@@ -89,7 +91,7 @@ Requirements: **ESP-IDF 5.5.x** (tested with 5.5.6).
 ```bash
 git clone https://github.com/AAAYUSH555/ai-assistance-esp32.git
 cd ai-assistance-esp32
-. $IDF_PATH/export.sh          # Windows: $IDF_PATH\export.ps1
+. $IDF_PATH/export.sh          # Windows PowerShell: . $env:IDF_PATH\export.ps1
 
 python scripts/release.py bread-compact-esp32
 ```
@@ -125,9 +127,9 @@ licenses/                         third-party license texts
 
 - **Wake word is experimental; AEC/barge-in is unavailable.** WakeNet9s can run without PSRAM, but Espressif only documents it for the C3/C5/C6, and this ESP32 port has not been hardware-validated. You still cannot interrupt the assistant while it is speaking.
 - **No camera, SD card, or Lottie/PNG animation.** The 32×48 face is drawn in code; it is not a GIF player.
-- **4 MB flash.** The app partition has about 8% free; the 125 KB wake-word model uses the separate 1.5 MB assets partition. Large features still do not fit.
+- **4 MB flash.** The app partition has about 18% free (453,808 bytes in the 128×64 build); the 125 KB wake-word model uses the separate 1.5 MB assets partition. Large features still do not fit.
 - **ESP32 only in this fork.** The upstream project supports C3, C6, S3, and P4 boards.
-- **Server compatibility is not guaranteed.** The default OTA endpoint is the official Xiaozhi service and its terms apply. Self-hosted servers may implement a different protocol version.
+- **Server compatibility is not guaranteed.** The default OTA endpoint is the official Xiaozhi service and its terms apply. Self-hosted servers may implement a different protocol version. Captured audio is streamed to whichever chat server you configure; review that service's privacy policy before use.
 
 ## Troubleshooting
 
@@ -153,10 +155,10 @@ Pull requests and issue reports are welcome. Please keep the English UI complete
 
 ## Credits and license
 
-This project is a fork of [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32), licensed under the MIT License. The original copyright notice is kept in [`LICENSE`](LICENSE).
+This project is a fork of [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32), licensed under the MIT License. The original copyright notices are kept in [`LICENSE`](LICENSE), together with the fork's copyright line.
 
-Third-party components, fonts, icon sets, and speech models have their own licenses. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and the [`licenses/`](licenses/) directory before redistributing source or binaries.
+Third-party components, fonts, icon sets, and speech models have their own licenses. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and the [`licenses/`](licenses/) directory before redistributing source or binaries. Release ZIPs and the GitHub Pages installer include those files so a binary download stays self-contained.
 
-Upstream documentation is kept for reference: [`README_upstream.md`](README_upstream.md) (Chinese), [`README_en.md`](README_en.md) (English), [`README_ja.md`](README_ja.md) (Japanese).
+Upstream documentation is kept for reference: [`README_upstream.md`](README_upstream.md) (Chinese), [`README_en.md`](README_en.md) (English), [`README_ja.md`](README_ja.md) (Japanese). Those files carry a banner and describe the original multi-board project; this fork only builds the ESP32 OLED board.
 
 Release history: [`CHANGELOG.md`](CHANGELOG.md). The experimental wake-word verification record and hardware test plan are in [`docs/WAKE_WORD.md`](docs/WAKE_WORD.md).

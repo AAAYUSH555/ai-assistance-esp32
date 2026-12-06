@@ -8,8 +8,8 @@ All notable changes to this fork are recorded here. Dates are ISO 8601.
 
 - Experimental hands-free **"Hi ESP"** wake word on the classic ESP32 using
   Espressif WakeNet9s (`wn9s_hiesp`). The 125 KB model is packed into the
-  previously unused 1.5 MB `assets` partition; the app partition keeps its 8%
-  free space.
+  previously unused 1.5 MB `assets` partition; the model does not consume
+  application flash.
 - Null checks and clear serial logging around wake-word interface creation. If
   initialization fails, the firmware stays in button-to-talk mode instead of
   rebooting.
@@ -26,6 +26,19 @@ All notable changes to this fork are recorded here. Dates are ISO 8601.
   without SPIRAM.
 - Audio input task stack is 6144 bytes when wake word is enabled; the main task
   stack is 6144 bytes.
+- The bread-compact OLED build uses the OFL-licensed Noto bitmap font instead
+  of the legacy PuHuiTi-derived default. This reclaims application flash and
+  removes a font-redistribution ambiguity.
+- Release ZIPs now include `INSTALL.txt`, `LICENSE`, `THIRD_PARTY_NOTICES.md`,
+  `RELEASE_NOTES.md`, and the full `licenses/` directory. The Pages workflow
+  serves the same files beside the browser installer.
+- Issue templates, release-script messages, and the upstream README banners
+  are in English and describe this fork rather than the original project.
+- Third-party notices now separate esp_new_jpeg's restricted Espressif MIT
+  terms from generic MIT and list the SILK resampler's BSD-3-Clause headers.
+- `scripts/release.py` always rebuilds a ZIP instead of silently skipping an
+  existing one, and package-only mode uses `BOARD_NAME` so a 128x32 build
+  cannot overwrite the 128x64 ZIP.
 - Version bumped to 2.1.0; browser-installer manifest and prebuilt image
   updated.
 
@@ -33,13 +46,18 @@ All notable changes to this fork are recorded here. Dates are ISO 8601.
 
 - `EspWakeWord` now only deinitializes a model list it loaded itself, avoiding
   a double-free if assets are re-applied at runtime.
+- `OledFace` unregisters its device-state callback when destroyed; the callback
+  uses shared signal state, so an in-flight event cannot touch a freed face.
 
 ### Verified
 
-- ESP-IDF 5.5 build; assets image 126,102 bytes with one model; app
-  `0x23b920` bytes with `0x346e0` (8%) free; merged image 2,747,542 bytes.
+- ESP-IDF 5.5.6 build; assets image 126,102 bytes with one model; 128x64 app
+  `0x201350` bytes with `0x6ecb0` (18%) free in the `0x270000` partition;
+  merged image 2,747,542 bytes.
+- 128x32 app `0x201380` bytes with `0x6ec80` (18%) free in the same
+  partition; merged image 2,747,542 bytes.
 - Prebuilt image SHA-256:
-  `32C2EE89AF063743EEF72F4298AF00725B456FC68C4126819516933E45472FF2`.
+  `73D9D5CC9101AE03E6A57B1B94B415559DE72C6DFD8CE7BE51F29419F71B5839`.
 - Static checks: model dispatch, 17-entry WakeNet9s interface table, and the
   `srmodel_load` -> `model_init` data path.
 
